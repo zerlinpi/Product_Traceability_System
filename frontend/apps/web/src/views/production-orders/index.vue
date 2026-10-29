@@ -13,6 +13,7 @@
 import type { AnyRecord } from '@/api/types'
 import type { TagType } from '@/utils/format'
 import operationsApi from '@/api/modules/operations'
+import { useIsMobile } from '@/composables/responsive'
 import { notifyError, notifySuccess } from '@/utils/feedback'
 import { formatDate, formatNumber, qualityStatus } from '@/utils/format'
 import ProductionQrDialog from './components/ProductionQrDialog.vue'
@@ -21,6 +22,9 @@ import PtsListWindowNotice from '../../components/PtsListWindowNotice.vue'
 defineOptions({
   name: 'ProductionOrdersPage',
 })
+
+/** 手机上两张表都改用卡片：勾选靠整卡点击，操作在卡片底部。 */
+const isMobile = useIsMobile()
 
 const loading = ref(false)
 const loaded = ref(false)
@@ -75,6 +79,11 @@ function toggleOrder(id: number, checked: unknown) {
 
 function toggleAll(checked: unknown) {
   selected.value = checked ? new Set(pendingOrders.value.map(item => Number(item.id))) : new Set()
+}
+
+/** 手机端：整卡点击即切换勾选（卡片里不再嵌一个 checkbox 控件）。 */
+function togglePendingCard(order: AnyRecord) {
+  toggleOrder(Number(order.id), !selected.value.has(Number(order.id)))
 }
 
 function pendingName(order: AnyRecord) {
@@ -191,13 +200,16 @@ onMounted(loadProductionOrders)
 
 <template>
   <div class="pts-page">
-    <FaPageHeader title="生产订单" description="流程第 1 步：勾选运营提交的采购单批量生成生产订单，每单生成唯一溯源码；也可标记为外采直接生成" />
+    <FaPageHeader class="pts-page-header" title="生产订单" description="流程第 1 步：勾选运营提交的采购单批量生成生产订单，每单生成唯一溯源码；也可标记为外采直接生成" />
 
-    <FaPageMain title="待生成采购单">
+    <FaPageMain class="pts-page-main" title="待生成采购单">
       <PtsListWindowNotice url="/api/production-orders" />
       <div class="pts-toolbar">
         <span id="pending-po-summary" class="pts-muted text-sm">{{ pendingSummary }}</span>
         <div class="flex flex-wrap gap-2">
+          <ElButton v-if="isMobile" size="small" :disabled="!pendingOrders.length" @click="toggleAll(!allSelected)">
+            {{ allSelected ? '取消全选' : '全选' }}
+          </ElButton>
           <ElButton
             type="primary"
             :loading="generating === 'internal'"
@@ -221,7 +233,43 @@ onMounted(loadProductionOrders)
           </ElButton>
         </div>
       </div>
-      <ElTable id="pending-purchase-order-table" v-loading="loading" :data="pendingOrders" row-key="id" empty-text="暂无待生成的采购订单" stripe>
+      <PtsCardList
+        v-if="isMobile"
+        :items="pendingOrders"
+        :loading="loading"
+        clickable
+        empty-text="暂无待生成的采购订单"
+        empty-hint="运营提交采购单后在此显示"
+        empty-icon="i-ri:file-list-3-line"
+        @select="togglePendingCard"
+      >
+        <template #card="{ item }">
+          <div class="flex gap-3 items-start">
+            <FaIcon
+              :name="selected.has(Number(item.id)) ? 'i-ri:checkbox-circle-fill' : 'i-ri:checkbox-blank-circle-line'"
+              class="pts-pick-icon"
+              :class="{ 'is-on': selected.has(Number(item.id)) }"
+            />
+            <div class="min-w-0 flex-1">
+              <span class="pts-card-title">{{ pendingName(item) }}</span>
+              <span class="pts-cell-sub pts-code">{{ item.poNo }}</span>
+            </div>
+          </div>
+          <dl class="pts-card-row">
+            <dt>计划数量</dt>
+            <dd>{{ pendingPlanned(item) }}</dd>
+          </dl>
+          <dl class="pts-card-row">
+            <dt>实际到货</dt>
+            <dd>{{ pendingReceived(item) }}</dd>
+          </dl>
+          <div class="pts-card-foot">
+            <span class="pts-cell-sub">采购人：{{ item.createdBy || '-' }}</span>
+            <span class="pts-cell-sub pts-code">{{ pendingSku(item) }}</span>
+          </div>
+        </template>
+      </PtsCardList>
+      <ElTable v-else id="pending-purchase-order-table" v-loading="loading" :data="pendingOrders" row-key="id" empty-text="暂无待生成的采购订单" stripe>
         <ElTableColumn width="52" align="center">
           <template #header>
             <ElCheckbox
@@ -266,8 +314,57 @@ onMounted(loadProductionOrders)
       </ElTable>
     </FaPageMain>
 
-    <FaPageMain title="生产订单列表">
-      <ElTable id="production-order-table" v-loading="loading" :data="productionOrders" row-key="id" empty-text="暂无生产订单" stripe>
+    <FaPageMain class="pts-page-main" title="生产订单列表">
+      <PtsCardList
+        v-if="isMobile"
+        :items="productionOrders"
+        :loading="loading"
+        empty-text="暂无生产订单"
+        empty-hint="勾选采购单并生成后在此显示"
+        empty-icon="i-ri:building-4-line"
+      >
+        <template #card="{ item }">
+          <div class="pts-card-tags">
+            <span class="pts-card-title">{{ item.productName || '-' }}</span>
+            <ElTag :type="item.isExternal ? 'warning' : 'info'" size="small" disable-transitions>
+              {{ item.isExternal ? '外采' : '自产' }}
+            </ElTag>
+            <ElTag :type="flowState(item).tone" size="small" disable-transitions>
+              {{ flowState(item).stage }}
+            </ElTag>
+          </div>
+          <span class="pts-cell-sub pts-code">#{{ item.id }} · {{ item.poNo || '-' }}</span>
+          <dl class="pts-card-row">
+            <dt>数量</dt>
+            <dd>{{ formatNumber(item.quantity) }}</dd>
+          </dl>
+          <dl class="pts-card-row">
+            <dt>流程进度</dt>
+            <dd>{{ flowState(item).detail }}</dd>
+          </dl>
+          <p v-if="flowState(item).blocked" class="pts-text-warning text-sm m-0">
+            {{ flowState(item).blocked }}
+          </p>
+          <div class="pts-card-foot">
+            <div class="flex gap-2 items-center min-w-0">
+              <button
+                type="button"
+                class="pts-qr-thumb-button"
+                title="查看 / 打印生产二维码"
+                :aria-label="`查看 / 打印生产二维码 ${item.productionQrCode}`"
+                @click="openProductionQr(item)"
+              >
+                <img class="pts-qr-thumb" :src="qrUrl(item)" alt="" loading="lazy">
+              </button>
+              <span class="pts-cell-sub pts-code">{{ item.productionQrCode }}</span>
+            </div>
+            <ElButton size="small" @click="openProductionQr(item)">
+              打印
+            </ElButton>
+          </div>
+        </template>
+      </PtsCardList>
+      <ElTable v-else id="production-order-table" v-loading="loading" :data="productionOrders" row-key="id" empty-text="暂无生产订单" stripe>
         <ElTableColumn label="生产订单" width="100">
           <template #default="{ row }">
             #{{ row.id }}

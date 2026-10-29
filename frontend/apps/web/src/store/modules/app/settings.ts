@@ -157,6 +157,21 @@ export const useAppSettingsStore = defineStore(
       settings.value = mergedSettings
     }
 
+    /**
+     * 恢复出厂设置（登录 / 登出时重建导航用）。
+     *
+     * 不能只把 settings 换回默认值：`menu.subMenuCollapse` 的默认值是「展开」，
+     * 那是桌面的正确状态；手机上它会让抽屉盖住第一屏，而 `mode` 没变（仍是
+     * mobile），上面那个 `watch(mode)` 不会再触发一次。所以恢复默认值之后，
+     * 必须按当前显示模式重新套用一次与模式相关的默认值。
+     */
+    function resetSettings() {
+      settings.value = cloneDeep(settingsDefault)
+      if (mode.value === 'mobile') {
+        settings.value.menu.subMenuCollapse = true
+      }
+    }
+
     return {
       settings,
       currentColorScheme,
@@ -171,6 +186,7 @@ export const useAppSettingsStore = defineStore(
       toggleSidebarCollapse,
       setColorScheme,
       updateSettings,
+      resetSettings,
     }
   },
 )

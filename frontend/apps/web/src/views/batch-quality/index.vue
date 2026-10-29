@@ -7,6 +7,7 @@
 import type { AnyRecord } from '@/api/types'
 import { useDebounceFn } from '@vueuse/core'
 import batchesApi from '@/api/modules/batches'
+import { useIsMobile } from '@/composables/responsive'
 import { formatDate, qualityStatus } from '@/utils/format'
 import { notifyError } from '@/utils/feedback'
 import PtsListWindowNotice from '../../components/PtsListWindowNotice.vue'
@@ -14,6 +15,9 @@ import PtsListWindowNotice from '../../components/PtsListWindowNotice.vue'
 defineOptions({
   name: 'BatchQualityPage',
 })
+
+/** 手机上批次记录改用卡片，「质量处理」按钮落在卡片底部。 */
+const isMobile = useIsMobile()
 
 const loading = ref(false)
 const records = ref<AnyRecord[]>([])
@@ -97,8 +101,8 @@ onMounted(load)
 
 <template>
   <div class="pts-page">
-    <FaPageHeader title="批次质量处理" description="流程第 3 步：对整批走步机执行合格放行或暂扣；仅待检记录可处理。暂扣批次不可入库" />
-    <FaPageMain>
+    <FaPageHeader class="pts-page-header" title="批次质量处理" description="流程第 3 步：对整批走步机执行合格放行或暂扣；仅待检记录可处理。暂扣批次不可入库" />
+    <FaPageMain class="pts-page-main">
       <PtsListWindowNotice url="/api/batch-trace-records" />
       <div class="pts-toolbar">
         <div class="pts-toolbar-filters">
@@ -111,7 +115,39 @@ onMounted(load)
         </div>
         <span id="batch-quality-summary" class="pts-muted text-sm">{{ appliedSummary }}</span>
       </div>
-      <ElTable id="batch-quality-table" v-loading="loading" :data="records" row-key="id" empty-text="当前筛选条件下没有批次登记记录" stripe>
+      <PtsCardList
+        v-if="isMobile"
+        :items="records"
+        :loading="loading"
+        empty-text="当前筛选条件下没有批次登记记录"
+        empty-hint="调整批次码或时间范围后重试"
+        empty-icon="i-ri:shield-check-line"
+      >
+        <template #card="{ item }">
+          <div class="pts-card-tags">
+            <span class="pts-card-title">{{ item.productName || '-' }}</span>
+            <ElTag :type="qualityStatus(item.qualityStatus || 'ASSEMBLED').type" size="small" disable-transitions>
+              {{ qualityStatus(item.qualityStatus || 'ASSEMBLED').label }}
+            </ElTag>
+          </div>
+          <span class="pts-cell-sub pts-code">{{ item.batchCode || '-' }}</span>
+          <p v-if="item.statusReason" class="pts-muted text-sm m-0">
+            {{ item.statusReason }}
+          </p>
+          <dl class="pts-card-row">
+            <dt>登记台数</dt>
+            <dd>{{ item.registeredQuantity ?? '-' }}</dd>
+          </dl>
+          <div class="pts-card-foot">
+            <span class="pts-cell-sub">{{ item.operatorName || '-' }} · {{ formatDate(item.generatedAt) }}</span>
+            <ElButton v-if="isActionable(item)" size="small" type="primary" plain @click="openBatchQuality(item)">
+              质量处理
+            </ElButton>
+            <span v-else class="pts-cell-sub">已处理</span>
+          </div>
+        </template>
+      </PtsCardList>
+      <ElTable v-else id="batch-quality-table" v-loading="loading" :data="records" row-key="id" empty-text="当前筛选条件下没有批次登记记录" stripe>
         <ElTableColumn label="批次码" min-width="220">
           <template #default="{ row }">
             <span class="pts-code pts-cell-main">{{ row.batchCode || '-' }}</span>

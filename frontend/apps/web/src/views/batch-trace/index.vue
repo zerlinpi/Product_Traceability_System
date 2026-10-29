@@ -6,6 +6,7 @@
  */
 import type { AnyRecord } from '@/api/types'
 import batchesApi from '@/api/modules/batches'
+import { useIsMobile } from '@/composables/responsive'
 import { focusWithRetry, useScanCapture } from '@/composables/scanner'
 import { formatDate, qualityStatus } from '@/utils/format'
 import { notifyError } from '@/utils/feedback'
@@ -13,6 +14,9 @@ import { notifyError } from '@/utils/feedback'
 defineOptions({
   name: 'BatchTracePage',
 })
+
+/** 手机上供应批次消耗表改用卡片。 */
+const isMobile = useIsMobile()
 
 const codeInput = ref<{ input?: HTMLInputElement, select: () => void }>()
 const code = ref('')
@@ -78,8 +82,8 @@ onActivated(focusTrace)
 
 <template>
   <div class="pts-page">
-    <FaPageHeader title="扫码查询" description="扫描批次二维码查看只读产品信息，不产生任何登记或数据变更" />
-    <FaPageMain>
+    <FaPageHeader class="pts-page-header" title="扫码查询" description="扫描批次二维码查看只读产品信息，不产生任何登记或数据变更" />
+    <FaPageMain class="pts-page-main">
       <form id="batch-trace-form" class="flex flex-wrap gap-3 items-center" autocomplete="off" @submit.prevent="submitBatchTrace">
         <ElInput
           ref="codeInput"
@@ -90,13 +94,13 @@ onActivated(focusTrace)
           maxlength="120"
           aria-label="批次二维码"
         />
-        <ElButton type="primary" size="large" native-type="submit" class="h-[52px]!" :loading="loading">
+        <ElButton type="primary" size="large" native-type="submit" class="pts-scan-submit h-[52px]!" :loading="loading">
           查询
         </ElButton>
       </form>
     </FaPageMain>
     <template v-if="data">
-      <FaPageMain>
+      <FaPageMain class="pts-page-main">
         <div class="pts-metrics">
           <div v-for="item in summary" :key="item.label" class="pts-metric">
             <span class="pts-metric-label">{{ item.label }}</span>
@@ -105,11 +109,36 @@ onActivated(focusTrace)
           </div>
         </div>
       </FaPageMain>
-      <FaPageMain title="供应来源 · 供应批次消耗">
+      <FaPageMain class="pts-page-main" title="供应来源 · 供应批次消耗">
         <p class="pts-muted text-sm mt-0 mb-3">
           该生产批次消耗的供应批次清单
         </p>
-        <ElTable :data="consumption" empty-text="暂无供应批次消耗记录" stripe>
+        <PtsCardList
+          v-if="isMobile"
+          :items="consumption"
+          empty-text="暂无供应批次消耗记录"
+          empty-icon="i-ri:link-unlink"
+        >
+          <template #card="{ item }">
+            <span class="pts-card-title">{{ item.partName || '-' }}</span>
+            <span class="pts-cell-sub pts-code">{{ item.partCode || '-' }}</span>
+            <dl class="pts-card-row">
+              <dt>供应批次</dt>
+              <dd class="pts-code">
+                {{ item.supplierBatchNo || item.supplierInventoryBatchId || '-' }}
+              </dd>
+            </dl>
+            <dl class="pts-card-row">
+              <dt>供应商</dt>
+              <dd>{{ item.supplierName || '-' }}</dd>
+            </dl>
+            <div class="pts-card-foot">
+              <span class="pts-cell-sub">消耗数量</span>
+              <span class="font-medium">{{ item.quantityConsumed ?? '-' }}</span>
+            </div>
+          </template>
+        </PtsCardList>
+        <ElTable v-else :data="consumption" empty-text="暂无供应批次消耗记录" stripe>
           <ElTableColumn label="供应批次" min-width="180">
             <template #default="{ row }">
               <span class="pts-code">{{ row.supplierBatchNo || row.supplierInventoryBatchId || '-' }}</span>

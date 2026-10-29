@@ -172,4 +172,21 @@ onMounted(() => {
   color: oklch(var(--muted-foreground));
   text-align: center;
 }
+
+/*
+ * 手机上不垂直居中：软键盘弹出会把整页顶上去，居中的卡片会被推到屏幕外。
+ * 改为顶部对齐 + 固定留白，键盘出现时输入框位置不动。
+ */
+@media (max-width: 640px) {
+  .login-page {
+    align-items: flex-start;
+    padding: 16px;
+    padding-top: max(10vh, 40px);
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .login-card {
+    padding: 28px 20px 22px;
+  }
+}
 </style>

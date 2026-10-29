@@ -15,15 +15,20 @@
  */
 import type { AnyRecord } from '@/api/types'
 import operationsApi from '@/api/modules/operations'
+import { useIsMobile } from '@/composables/responsive'
 import { focusWithRetry, useScanCapture } from '@/composables/scanner'
 import { formatDate, formatNumber, qualityStatus } from '@/utils/format'
 import { notifyError, notifySuccess } from '@/utils/feedback'
+import { haptic, HAPTIC_ERROR, HAPTIC_SUCCESS } from '@/utils/haptics'
 
 defineOptions({
   name: 'ScanGunPage',
 })
 
 type Tone = 'neutral' | 'success' | 'error'
+
+/** 手机上记录表改用卡片（PtsCardList），桌面上仍是完整表格。 */
+const isMobile = useIsMobile()
 
 const codeInput = ref<{ input?: HTMLInputElement, select: () => void }>()
 const quantityInput = ref<{ focus: () => void, $el?: HTMLElement }>()
@@ -118,11 +123,13 @@ async function submitScanGunLookup() {
     const state = data.progress ?? {}
     if (state.canStockIn === false) {
       setFeedback('error', '该批次暂不可入库', state.stockInBlockedReason || '请先完成批次登记与质量放行')
+      haptic(HAPTIC_ERROR)
       await nextTick()
       codeInput.value?.select()
       return
     }
     setFeedback('success', '已找到生产订单', `${data.poNo ?? ''} · ${data.productName ?? ''}`)
+    haptic(HAPTIC_SUCCESS)
     // Default to what is still outstanding so the common case is one keystroke.
     inboundQuantity.value = state.remainingQuantity || undefined
     await nextTick()
@@ -131,6 +138,7 @@ async function submitScanGunLookup() {
   catch (error) {
     order.value = null
     setFeedback('error', '二维码无效', error instanceof Error ? error.message : String(error))
+    haptic(HAPTIC_ERROR)
     await nextTick()
     codeInput.value?.select()
   }
@@ -181,7 +189,7 @@ onActivated(focusScanGun)
 
 <template>
   <div class="pts-page">
-    <FaPageHeader title="扫码枪入库" description="扫描生产二维码并登记成品库存" />
+    <FaPageHeader class="pts-page-header" title="扫码枪入库" description="扫描生产二维码并登记成品库存" />
     <div class="px-4 gap-4 grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <section class="p-5 border rounded-lg bg-card">
         <span class="pts-step-label">成品入库 · 流程第 4 步</span>
@@ -202,7 +210,7 @@ onActivated(focusScanGun)
             maxlength="120"
             aria-label="生产二维码输入"
           />
-          <ElButton type="primary" size="large" native-type="submit" class="h-[52px]!" :loading="looking">
+          <ElButton type="primary" size="large" native-type="submit" class="pts-scan-submit h-[52px]!" :loading="looking">
             查询
           </ElButton>
         </form>
@@ -266,11 +274,45 @@ onActivated(focusScanGun)
         </form>
       </aside>
     </div>
-    <FaPageMain title="成品入库记录">
+    <FaPageMain class="pts-page-main" title="成品入库记录">
       <p class="pts-muted text-sm mt-0 mb-3">
         最近 50 条扫码入库明细，含入库后的成品库存
       </p>
-      <ElTable id="scan-gun-record-table" v-loading="recordsLoading" :data="records" :empty-text="recordsError || '暂无成品入库记录，扫描生产二维码后在此显示'" stripe>
+      <PtsCardList
+        v-if="isMobile"
+        :items="records"
+        :loading="recordsLoading"
+        empty-text="暂无成品入库记录"
+        empty-hint="扫描生产二维码后在此显示"
+        empty-icon="i-ri:inbox-line"
+      >
+        <template #card="{ item }">
+          <div class="pts-card-tags">
+            <span class="pts-card-title">{{ item.productName || '-' }}</span>
+            <ElTag size="small" type="info" disable-transitions>
+              #{{ item.id }}
+            </ElTag>
+          </div>
+          <span class="pts-cell-sub pts-code">{{ item.productionQrCode || '-' }}</span>
+          <dl class="pts-card-row">
+            <dt>采购单</dt>
+            <dd>{{ item.poNo || '-' }}</dd>
+          </dl>
+          <dl class="pts-card-row">
+            <dt>入库数量</dt>
+            <dd>{{ formatNumber(item.quantity) }}</dd>
+          </dl>
+          <dl class="pts-card-row">
+            <dt>入库后库存</dt>
+            <dd>{{ item.onHand == null ? '-' : formatNumber(item.onHand) }}</dd>
+          </dl>
+          <div class="pts-card-foot">
+            <span class="pts-cell-sub">{{ item.operatorName || '-' }}</span>
+            <span class="pts-cell-sub">{{ formatDate(item.receivedAt) }}</span>
+          </div>
+        </template>
+      </PtsCardList>
+      <ElTable v-else id="scan-gun-record-table" v-loading="recordsLoading" :data="records" :empty-text="recordsError || '暂无成品入库记录，扫描生产二维码后在此显示'" stripe>
         <ElTableColumn label="入库记录" width="100">
           <template #default="{ row }">
             #{{ row.id }}

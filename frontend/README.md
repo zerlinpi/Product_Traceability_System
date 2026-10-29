@@ -15,6 +15,7 @@ frontend/
 │   ├── src/composables/      # scanner.ts：扫码枪焦点与按键捕获
 │   ├── src/router/routes.ts  # 页面清单、角色权限、各角色导航分组
 │   ├── src/store/            # 会话（account.ts）与框架状态
+│   ├── src/slots/            # layout-bottom：移动端底部标签栏
 │   ├── src/views/            # 业务页面（路径与旧版视图标识一致）
 │   └── vite/plugins.ts       # 含 pts-csp-guard：构建时拒绝违反服务端 CSP 的入口页
 ├── packages/                 # 框架内建组件、主题、设置（themes 已改为品牌绿）
@@ -48,6 +49,10 @@ pnpm e2e                  # 冒烟测试（需先启动 python tools/dev_server.
   不要写 `v-html`、内联 `<script>`、模板里的静态 `style="..."`；需要样式时用 UnoCSS 类或 `assets/styles/pts.css`。
   图标只用 `i-集合:名称` 形式（构建时打包进 CSS），不要使用会在线拉取的 Iconify 名称。
 - **视觉**：灰白中性底色；绿色只用于主操作、启用、合格与成功；琥珀色表示待检、低库存；红色表示暂扣、缺货与危险操作；不使用渐变和重阴影。
+- **响应式**：断点只有一个——`store/modules/app/settings.ts` 的 `setMode()`，`<1024px` 或移动 UA 进入 `mobile` 模式（`body[data-mode="mobile"]`）。
+  手机上的导航是底部标签栏（`slots/layout-bottom`）+ 抽屉；宽表换成卡片列表（`components/PtsCardList`），
+  弹窗变成底部抽屉。样式规则写在 `assets/styles/pts.css` 的移动端一节，页面里不要另写媒体查询。
+  详见 [`docs/FRONTEND_RESPONSIVE.md`](../docs/FRONTEND_RESPONSIVE.md)。
 - **打印**：用 `utils/print.ts` 的 `printElement` 打印二维码标签，不要写入新窗口。
 
 ## 升级框架

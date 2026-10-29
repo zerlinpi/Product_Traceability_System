@@ -172,7 +172,7 @@ onMounted(load)
 
 <template>
   <div class="pts-page">
-    <FaPageHeader :description="codeLine">
+    <FaPageHeader class="pts-page-header" :description="codeLine">
       <template #title>
         <span class="pts-step-label block">供应商详情</span>
         <span id="supplier-detail-name">{{ supplier?.name || '供应商详情' }}</span>
@@ -206,7 +206,7 @@ onMounted(load)
     </FaPageHeader>
 
     <div id="supplier-detail" v-loading="loading" :aria-busy="loading">
-      <FaPageMain v-if="loaded && !loading && !detail">
+      <FaPageMain class="pts-page-main" v-if="loaded && !loading && !detail">
         <div class="pts-empty">
           <FaIcon name="i-ri:error-warning-line" class="text-3xl mb-2" />
           <div class="text-base font-medium">
@@ -228,7 +228,7 @@ onMounted(load)
       </FaPageMain>
 
       <template v-if="detail">
-        <FaPageMain>
+        <FaPageMain class="pts-page-main">
           <div id="supplier-summary-strip" class="pts-metrics">
             <div v-for="item in summary" :key="item.label" class="pts-metric" :data-tone="item.tone || undefined">
               <span class="pts-metric-label">{{ item.label }}</span>
@@ -238,7 +238,7 @@ onMounted(load)
           </div>
         </FaPageMain>
 
-        <FaPageMain>
+        <FaPageMain class="pts-page-main">
           <template #title>
             <span class="text-foreground font-medium">关联产品</span>
             <span class="text-xs ml-2">查看该供应商部件被哪些产品使用，以及每套产品的用量</span>
@@ -267,7 +267,7 @@ onMounted(load)
           </ElTable>
         </FaPageMain>
 
-        <FaPageMain>
+        <FaPageMain class="pts-page-main">
           <template #title>
             <span class="text-foreground font-medium">供应部件</span>
             <span class="text-xs ml-2">同一供应商可维护多个部件和规格</span>
@@ -312,7 +312,7 @@ onMounted(load)
           </ElTable>
         </FaPageMain>
 
-        <FaPageMain>
+        <FaPageMain class="pts-page-main">
           <template #title>
             <span class="text-foreground font-medium">到货批次</span>
             <span class="text-xs ml-2">修改批次数量时，系统会保留已领用数量和变动流水</span>

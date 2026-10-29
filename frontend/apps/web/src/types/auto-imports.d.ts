@@ -91,6 +91,7 @@ declare global {
   const useFaModal: typeof import('@fantastic-admin/components').useFaModal
   const useFaToast: typeof import('@fantastic-admin/components').useFaToast
   const useId: typeof import('vue').useId
+  const useIsMobile: typeof import('../composables/responsive').useIsMobile
   const useLink: typeof import('vue-router').useLink
   const useModel: typeof import('vue').useModel
   const usePagination: typeof import('@fantastic-admin/composables').usePagination

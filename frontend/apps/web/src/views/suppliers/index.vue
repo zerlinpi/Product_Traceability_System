@@ -74,7 +74,7 @@ onMounted(load)
 
 <template>
   <div class="pts-page">
-    <FaPageHeader title="供应商" description="管理供应部件、到货批次与可用库存">
+    <FaPageHeader class="pts-page-header" title="供应商" description="管理供应部件、到货批次与可用库存">
       <ElButton id="open-supplier-modal" type="primary" @click="openSupplierModal">
         <template #icon>
           <FaIcon name="i-ri:add-line" />
@@ -82,7 +82,7 @@ onMounted(load)
         添加供应商
       </ElButton>
     </FaPageHeader>
-    <FaPageMain>
+    <FaPageMain class="pts-page-main">
       <template #title>
         <span class="text-foreground font-medium">供应商列表</span>
         <span class="text-xs ml-2">按供应商管理部件、批次、到货数量和可用库存</span>

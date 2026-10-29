@@ -9,12 +9,16 @@
 import type { AnyRecord } from '@/api/types'
 import { errorMessage } from '@/api'
 import operationsApi from '@/api/modules/operations'
+import { useIsMobile } from '@/composables/responsive'
 import { notifyError, notifySuccess, notifyWarning } from '@/utils/feedback'
 import { formatDate, formatNumber, syncStatus } from '@/utils/format'
 
 defineOptions({
   name: 'InventorySyncPage',
 })
+
+/** 手机上库存列表改用卡片：整卡点击切换勾选。 */
+const isMobile = useIsMobile()
 
 /** Overall run status; PARTIAL only exists at run level. */
 const OVERALL_STATUS: Record<string, { label: string, tone: string }> = {
@@ -71,6 +75,12 @@ function toggleItem(id: number, checked: unknown) {
 
 function toggleAll(checked: unknown) {
   selected.value = checked ? new Set(items.value.map(item => Number(item.productModelId))) : new Set()
+}
+
+/** 手机端：整卡点击即切换勾选（卡片里不再嵌一个 checkbox 控件）。 */
+function toggleCard(item: AnyRecord) {
+  const id = Number(item.productModelId)
+  toggleItem(id, !selected.value.has(id))
 }
 
 function applyBoard(data: AnyRecord | null | undefined, { keepSelection = false } = {}) {
@@ -149,7 +159,7 @@ onMounted(() => loadInventorySync())
 
 <template>
   <div class="pts-page">
-    <FaPageHeader title="库存同步" description="通过领星「快捷入库」接收对应收货单，将成品库存同步至领星">
+    <FaPageHeader class="pts-page-header" title="库存同步" description="通过领星「快捷入库」接收对应收货单，将成品库存同步至领星">
       <div class="flex flex-wrap gap-2">
         <ElButton
           id="inventory-sync-selected-button"
@@ -177,7 +187,7 @@ onMounted(() => loadInventorySync())
       </div>
     </FaPageHeader>
 
-    <FaPageMain title="同步概况">
+    <FaPageMain class="pts-page-main" title="同步概况">
       <div id="inventory-sync-status" v-loading="loading && !loaded" aria-live="polite">
         <div v-if="loadError && !loaded" class="pts-empty pts-text-danger">
           {{ loadError }}
@@ -199,11 +209,66 @@ onMounted(() => loadInventorySync())
       </div>
     </FaPageMain>
 
-    <FaPageMain title="成品库存同步状态">
+    <FaPageMain class="pts-page-main" title="成品库存同步状态">
       <p id="inventory-sync-summary" class="pts-muted text-sm mt-0 mb-3">
         {{ tableSummary }}
       </p>
-      <ElTable id="inventory-sync-table" v-loading="loading" :data="items" row-key="productModelId" empty-text="暂无成品库存，扫码入库后在此显示" stripe>
+      <div v-if="isMobile" class="mb-3">
+        <ElButton size="small" :disabled="!items.length" @click="toggleAll(!allSelected)">
+          {{ allSelected ? '取消全选' : '全选' }}
+        </ElButton>
+        <span class="pts-muted text-sm ml-2">已选 {{ selected.size }} 个</span>
+      </div>
+      <PtsCardList
+        v-if="isMobile"
+        :items="items"
+        :loading="loading"
+        clickable
+        row-key="productModelId"
+        empty-text="暂无成品库存"
+        empty-hint="扫码入库后在此显示"
+        empty-icon="i-ri:refresh-line"
+        @select="toggleCard"
+      >
+        <template #card="{ item }">
+          <div class="flex gap-3 items-start">
+            <FaIcon
+              :name="selected.has(Number(item.productModelId)) ? 'i-ri:checkbox-circle-fill' : 'i-ri:checkbox-blank-circle-line'"
+              class="pts-pick-icon"
+              :class="{ 'is-on': selected.has(Number(item.productModelId)) }"
+            />
+            <div class="min-w-0 flex-1">
+              <span class="pts-card-title">{{ item.productName || '-' }}</span>
+              <span class="pts-cell-sub pts-code">{{ item.sku || '' }}</span>
+            </div>
+            <ElTag :type="syncStatus(item.syncStatus).type" size="small" disable-transitions>
+              {{ syncStatus(item.syncStatus).label }}
+            </ElTag>
+          </div>
+          <p v-if="item.pushError" class="pts-text-warning text-sm m-0">
+            {{ item.pushError }}
+          </p>
+          <dl class="pts-card-row">
+            <dt>当前库存</dt>
+            <dd>{{ formatNumber(item.quantity ?? 0) }}</dd>
+          </dl>
+          <dl class="pts-card-row">
+            <dt>已同步数量</dt>
+            <dd>{{ formatNumber(item.syncedQuantity ?? 0) }}</dd>
+          </dl>
+          <dl class="pts-card-row">
+            <dt>领星单号</dt>
+            <dd class="pts-code">
+              {{ item.lingxingId || '-' }}
+            </dd>
+          </dl>
+          <div class="pts-card-foot">
+            <span class="pts-cell-sub">最近同步</span>
+            <span class="pts-cell-sub">{{ item.syncedAt ? formatDate(item.syncedAt) : '-' }}</span>
+          </div>
+        </template>
+      </PtsCardList>
+      <ElTable v-else id="inventory-sync-table" v-loading="loading" :data="items" row-key="productModelId" empty-text="暂无成品库存，扫码入库后在此显示" stripe>
         <ElTableColumn width="52" align="center">
           <template #header>
             <ElCheckbox

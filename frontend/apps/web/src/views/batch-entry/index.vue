@@ -14,6 +14,7 @@ import type { AnyRecord } from '@/api/types'
 import batchesApi from '@/api/modules/batches'
 import { focusWithRetry, getStationId, useScanCapture } from '@/composables/scanner'
 import { formatDate, qualityStatus } from '@/utils/format'
+import { haptic, HAPTIC_ERROR, HAPTIC_SUCCESS } from '@/utils/haptics'
 
 defineOptions({
   name: 'BatchEntryPage',
@@ -89,12 +90,11 @@ async function submitBatchEntry() {
     quantity.value = undefined
     result.value = data
     setFeedback('success', '整批登记成功', `${data.batchCode || ''} 已登记 ${data.registeredQuantity ?? ''} 台`)
+    haptic(HAPTIC_SUCCESS)
   }
   catch (error) {
     setFeedback('error', '登记未通过', error instanceof Error ? error.message : String(error))
-    if (navigator.vibrate) {
-      navigator.vibrate([120, 60, 120])
-    }
+    haptic(HAPTIC_ERROR)
   }
   finally {
     busy.value = false
@@ -126,7 +126,7 @@ onActivated(focusBatchEntry)
 
 <template>
   <div class="pts-page">
-    <FaPageHeader title="现场批次登记" description="扫描批次二维码一次性登记整批走步机" />
+    <FaPageHeader class="pts-page-header" title="现场批次登记" description="扫描批次二维码一次性登记整批走步机" />
     <div class="px-4 gap-4 grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <section class="p-5 border rounded-lg bg-card">
         <div class="flex gap-4 items-start justify-between">
@@ -154,7 +154,7 @@ onActivated(focusBatchEntry)
             maxlength="120"
             aria-label="批次二维码输入"
           />
-          <ElButton type="primary" size="large" native-type="submit" class="h-[52px]!" :loading="busy">
+          <ElButton type="primary" size="large" native-type="submit" class="pts-scan-submit h-[52px]!" :loading="busy">
             登记整批
           </ElButton>
         </form>

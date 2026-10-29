@@ -18,6 +18,7 @@ import type { AnyRecord } from '@/api/types'
 import { errorMessage } from '@/api'
 import catalogApi from '@/api/modules/catalog'
 import operationsApi from '@/api/modules/operations'
+import { useIsMobile } from '@/composables/responsive'
 import { confirmAction, notifyError, notifySuccess } from '@/utils/feedback'
 import { formatDate, formatNumber, syncStatus } from '@/utils/format'
 import FieldGrid from './components/FieldGrid.vue'
@@ -27,6 +28,9 @@ import PtsListWindowNotice from '../../components/PtsListWindowNotice.vue'
 defineOptions({
   name: 'PurchaseOrdersPage',
 })
+
+/** 手机上两张表都改用卡片（采购订单的 330px 操作列在手机上放不下）。 */
+const isMobile = useIsMobile()
 
 const appAccountStore = useAppAccountStore()
 
@@ -375,7 +379,7 @@ onMounted(loadAll)
 
 <template>
   <div class="pts-page">
-    <FaPageHeader title="采购订单" description="创建本地采购单，查看领星同步状态与工厂进度">
+    <FaPageHeader class="pts-page-header" title="采购订单" description="创建本地采购单，查看领星同步状态与工厂进度">
       <ElButton id="po-export-all" tag="a" :href="exportAllUrl" target="_blank" rel="noopener">
         <template #icon>
           <FaIcon name="i-ri:file-excel-2-line" />
@@ -385,7 +389,7 @@ onMounted(loadAll)
     </FaPageHeader>
 
     <div ref="formSection" class="scroll-mt-4">
-      <FaPageMain :title="formTitle">
+      <FaPageMain class="pts-page-main" :title="formTitle">
         <PtsListWindowNotice url="/api/purchase-orders" />
         <ElForm id="purchase-order-form" ref="formRef" :model="form" :rules="rules" label-position="top" @submit.prevent="submitPurchaseOrder">
           <div class="gap-x-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
@@ -424,7 +428,7 @@ onMounted(loadAll)
       </FaPageMain>
     </div>
 
-    <FaPageMain title="采购订单列表">
+    <FaPageMain class="pts-page-main" title="采购订单列表">
       <ElAlert
         v-if="lingxingStatus && !pushReady"
         type="warning"
@@ -434,7 +438,73 @@ onMounted(loadAll)
         title="领星采购订单接口未配置"
         description="请先在系统设置中配置领星采购订单接口，配置后即可推送领星（采购单下单）"
       />
-      <ElTable id="purchase-order-table" v-loading="loading" :data="orders" row-key="id" empty-text="暂无采购订单" stripe>
+      <PtsCardList
+        v-if="isMobile"
+        :items="orders"
+        :loading="loading"
+        empty-text="暂无采购订单"
+        empty-hint="在上方表单创建第一张采购单"
+        empty-icon="i-ri:shopping-cart-2-line"
+      >
+        <template #card="{ item }">
+          <div class="pts-card-tags">
+            <span class="pts-card-title">{{ productLabel(item) }}</span>
+            <ElTag :type="syncStatus(item.syncStatus).type" size="small" disable-transitions>
+              {{ syncStatus(item.syncStatus).label }}
+            </ElTag>
+          </div>
+          <span class="pts-cell-sub pts-code">{{ item.poNo }}</span>
+          <span class="pts-cell-sub">{{ supplierLabel(item) }}</span>
+          <p v-if="item.pushError" class="pts-text-warning text-sm m-0">
+            {{ item.pushError }}
+          </p>
+          <dl class="pts-card-row">
+            <dt>采购量</dt>
+            <dd>{{ quantityLabel(item) }}</dd>
+          </dl>
+          <dl v-if="appAccountStore.isAdmin" class="pts-card-row">
+            <dt>工厂进度</dt>
+            <dd>
+              {{ progressById[item.id]?.productionOrderGenerated ? '已生成生产订单' : '未生成' }}
+              <span class="pts-cell-sub">累计入库 {{ progressById[item.id]?.latestQuantity ?? 0 }}</span>
+            </dd>
+          </dl>
+          <dl class="pts-card-row">
+            <dt>创建时间</dt>
+            <dd>{{ formatDate(item.createdAt) }}</dd>
+          </dl>
+          <div class="pts-card-foot">
+            <div class="flex flex-wrap gap-2">
+              <template v-if="!isPushed(item)">
+                <ElButton
+                  v-if="pushReady"
+                  size="small"
+                  :loading="pushingOrders.has(Number(item.id))"
+                  @click="pushPurchaseOrder(item)"
+                >
+                  推送领星
+                </ElButton>
+                <ElButton v-else size="small" disabled title="请先在系统设置中配置领星采购订单接口">
+                  推送领星
+                </ElButton>
+                <ElButton size="small" @click="editPurchaseOrder(item)">
+                  编辑
+                </ElButton>
+              </template>
+              <ElButton size="small" @click="copyPurchaseOrder(item)">
+                复制
+              </ElButton>
+              <ElButton size="small" tag="a" :href="operationsApi.purchaseOrderExportUrl(Number(item.id))" target="_blank" rel="noopener">
+                导出
+              </ElButton>
+              <ElButton size="small" type="danger" plain @click="deletePurchaseOrder(item)">
+                删除
+              </ElButton>
+            </div>
+          </div>
+        </template>
+      </PtsCardList>
+      <ElTable v-else id="purchase-order-table" v-loading="loading" :data="orders" row-key="id" empty-text="暂无采购订单" stripe>
         <ElTableColumn label="采购单号 / 采购人" min-width="200">
           <template #default="{ row }">
             <span class="pts-cell-main pts-code">{{ row.poNo }}</span>
@@ -512,11 +582,50 @@ onMounted(loadAll)
       </ElTable>
     </FaPageMain>
 
-    <FaPageMain title="供应收货同步">
+    <FaPageMain class="pts-page-main" title="供应收货同步">
       <p class="pts-muted text-sm mt-0 mb-3">
         仓管登记收货后，由运营推送领星入库
       </p>
-      <ElTable id="operations-inbound-table" v-loading="inboundLoading" :data="inboundReceipts" row-key="id" :empty-text="inboundError || '暂无供应收货记录'" stripe>
+      <PtsCardList
+        v-if="isMobile"
+        :items="inboundReceipts"
+        :loading="inboundLoading"
+        :empty-text="inboundError || '暂无供应收货记录'"
+        empty-hint="仓管在「供应收货」登记后在此推送"
+        empty-icon="i-ri:upload-cloud-2-line"
+      >
+        <template #card="{ item }">
+          <div class="pts-card-tags">
+            <span class="pts-card-title">{{ item.partName || '-' }}</span>
+            <ElTag :type="syncStatus(item.syncStatus).type" size="small" disable-transitions>
+              {{ syncStatus(item.syncStatus).label }}
+            </ElTag>
+          </div>
+          <span class="pts-cell-sub pts-code">#{{ item.id }} · {{ item.poNo || '-' }}</span>
+          <p v-if="item.pushError" class="pts-text-warning text-sm m-0">
+            {{ item.pushError }}
+          </p>
+          <dl class="pts-card-row">
+            <dt>数量</dt>
+            <dd>{{ formatNumber(item.quantity) }}</dd>
+          </dl>
+          <dl class="pts-card-row">
+            <dt>收货时间</dt>
+            <dd>{{ formatDate(item.receivedAt) }}</dd>
+          </dl>
+          <div v-if="item.syncStatus !== 'PUSHED'" class="pts-card-foot">
+            <ElButton
+              size="small"
+              :loading="pushingReceipts.has(Number(item.id))"
+              :aria-label="`推送入库 收货记录 #${item.id}`"
+              @click="pushInboundReceipt(item)"
+            >
+              推送入库
+            </ElButton>
+          </div>
+        </template>
+      </PtsCardList>
+      <ElTable v-else id="operations-inbound-table" v-loading="inboundLoading" :data="inboundReceipts" row-key="id" :empty-text="inboundError || '暂无供应收货记录'" stripe>
         <ElTableColumn label="收货记录" width="100">
           <template #default="{ row }">
             #{{ row.id }}

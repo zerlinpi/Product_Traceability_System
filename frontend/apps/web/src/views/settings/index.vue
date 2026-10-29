@@ -128,9 +128,9 @@ onMounted(loadSettings)
 
 <template>
   <div class="pts-page">
-    <FaPageHeader title="系统设置" description="通用流程参数与领星凭据统一在此维护，敏感值仅脱敏回显" />
+    <FaPageHeader class="pts-page-header" title="系统设置" description="通用流程参数与领星凭据统一在此维护，敏感值仅脱敏回显" />
     <ElForm id="settings-form" v-loading="loading" :model="form" label-position="top" @submit.prevent="submitSettings">
-      <FaPageMain title="通用设置">
+      <FaPageMain class="pts-page-main" title="通用设置">
         <p class="pts-muted text-sm mt-0 mb-3">
           影响历史逐台流程，不影响批次扫码
         </p>
@@ -145,7 +145,7 @@ onMounted(loadSettings)
         </ElFormItem>
       </FaPageMain>
 
-      <FaPageMain title="领星凭据">
+      <FaPageMain class="pts-page-main" title="领星凭据">
         <p id="settings-lingxing-state" class="pts-muted text-sm mt-0 mb-3" aria-live="polite">
           {{ lingxingState }}
         </p>
@@ -162,7 +162,7 @@ onMounted(loadSettings)
         </p>
       </FaPageMain>
 
-      <FaPageMain title="领星写入接口">
+      <FaPageMain class="pts-page-main" title="领星写入接口">
         <p class="pts-muted text-sm mt-0 mb-3">
           采购下单、入库推送、库存同步的接口地址（路径或完整链接）；各推送分别按自己的接口是否配置启用
         </p>

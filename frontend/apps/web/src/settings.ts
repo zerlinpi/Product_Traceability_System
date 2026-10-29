@@ -10,12 +10,17 @@ import { setSettings } from '@fantastic-admin/settings'
  * - No home page: `/` lands on the first page of the role's navigation.
  * - The menu mode is switched per role by the router guard (ADMIN: side,
  *   others: single).
+ * - Mobile is supported: phones and portrait tablets (or a window narrower than
+ *   1024px) get the drawer navigation, the bottom tab bar (slots/layout-bottom)
+ *   and the card lists in place of the wide tables. See
+ *   docs/FRONTEND_RESPONSIVE.md for the breakpoints and the page contracts.
  */
 export default setSettings({
   app: {
     account: {
       auth: true,
     },
+    mobile: true,
     routeMode: 'hash',
     routeBaseOn: 'frontend',
     dynamicTitle: true,

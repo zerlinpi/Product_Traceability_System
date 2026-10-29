@@ -11,12 +11,16 @@ import type { AnyRecord } from '@/api/types'
 import batchesApi from '@/api/modules/batches'
 import catalogApi from '@/api/modules/catalog'
 import PtsListWindowNotice from '@/components/PtsListWindowNotice.vue'
+import { useIsMobile } from '@/composables/responsive'
 import { formatDate, qualityStatus } from '@/utils/format'
 import { notifyError, notifySuccess } from '@/utils/feedback'
 
 defineOptions({
   name: 'BatchGenPage',
 })
+
+/** 手机上批次列表改用卡片。 */
+const isMobile = useIsMobile()
 
 const router = useRouter()
 
@@ -151,7 +155,7 @@ onMounted(load)
 
 <template>
   <div class="pts-page">
-    <FaPageHeader title="批次生成" description="为一个生产批次生成唯一批次二维码；一码代表整批走步机">
+    <FaPageHeader class="pts-page-header" title="批次生成" description="为一个生产批次生成唯一批次二维码；一码代表整批走步机">
       <ElButton id="open-batch-generate-modal" type="primary" @click="openGenerateDialog">
         <template #icon>
           <FaIcon name="i-ri:add-line" />
@@ -159,7 +163,7 @@ onMounted(load)
         生成生产批次
       </ElButton>
     </FaPageHeader>
-    <FaPageMain>
+    <FaPageMain class="pts-page-main">
       <div class="pts-toolbar">
         <div class="pts-toolbar-filters">
           <ElInput id="batch-gen-search" v-model="search" placeholder="搜索批次码或产品" clearable class="w-72" aria-label="搜索生产批次">
@@ -173,7 +177,47 @@ onMounted(load)
       <!-- The endpoint is windowed, so an operator who does not find a batch here
            needs to be told the list is a window rather than the whole factory. -->
       <PtsListWindowNotice url="/api/production-batches" />
-      <ElTable v-loading="loading" :data="filtered" row-key="id" empty-text="尚未生成生产批次" stripe>
+      <PtsCardList
+        v-if="isMobile"
+        :items="filtered"
+        :loading="loading"
+        empty-text="尚未生成生产批次"
+        empty-hint="点击右上角「生成生产批次」开始"
+        empty-icon="i-ri:qr-code-line"
+      >
+        <template #card="{ item }">
+          <div class="pts-card-tags">
+            <span class="pts-card-title">{{ item.productName || '-' }}</span>
+            <ElTag v-if="isRegistered(item)" :type="qualityStatus(item.qualityStatus || 'ASSEMBLED').type" size="small" disable-transitions>
+              {{ qualityStatus(item.qualityStatus || 'ASSEMBLED').label }}
+            </ElTag>
+            <ElTag v-else type="info" size="small" disable-transitions>
+              未登记
+            </ElTag>
+          </div>
+          <span class="pts-cell-sub pts-code">{{ item.batchCode }}</span>
+          <dl class="pts-card-row">
+            <dt>计划台数</dt>
+            <dd>{{ item.plannedQuantity }}</dd>
+          </dl>
+          <dl class="pts-card-row">
+            <dt>前缀</dt>
+            <dd>{{ item.prefix || '-' }}</dd>
+          </dl>
+          <div class="pts-card-foot">
+            <span class="pts-cell-sub">{{ item.generatedBy || '-' }} · {{ formatDate(item.generatedAt) }}</span>
+            <div class="flex gap-2">
+              <ElButton size="small" tag="a" :href="qrUrl(item)" target="_blank" rel="noopener">
+                二维码
+              </ElButton>
+              <ElButton size="small" @click="openDetail(item)">
+                详情
+              </ElButton>
+            </div>
+          </div>
+        </template>
+      </PtsCardList>
+      <ElTable v-else v-loading="loading" :data="filtered" row-key="id" empty-text="尚未生成生产批次" stripe>
         <ElTableColumn label="批次码" min-width="220">
           <template #default="{ row }">
             <span class="pts-code pts-cell-main">{{ row.batchCode }}</span>

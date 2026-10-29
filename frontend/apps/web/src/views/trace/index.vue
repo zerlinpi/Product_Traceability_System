@@ -291,7 +291,7 @@ onMounted(loadTrace)
 
 <template>
   <div class="pts-page">
-    <FaPageHeader title="产品查询" description="按产品查看生产批次与供应批次族谱">
+    <FaPageHeader class="pts-page-header" title="产品查询" description="按产品查看生产批次与供应批次族谱">
       <ElButton :loading="loading" @click="loadTrace">
         <template #icon>
           <FaIcon name="i-ri:refresh-line" />
@@ -301,7 +301,7 @@ onMounted(loadTrace)
     </FaPageHeader>
 
     <!-- step 1: choose a product -->
-    <FaPageMain v-if="!traceProduct" id="trace-product-step">
+    <FaPageMain class="pts-page-main" v-if="!traceProduct" id="trace-product-step">
       <div class="mb-4">
         <h2 class="text-base font-semibold m-0">
           选择产品
@@ -336,7 +336,7 @@ onMounted(loadTrace)
 
     <!-- step 2: the product's batches, records and genealogy -->
     <div v-else id="trace-detail">
-      <FaPageMain>
+      <FaPageMain class="pts-page-main">
         <div class="flex flex-wrap gap-4 items-center justify-between">
           <div class="flex gap-3 min-w-0 items-center">
             <ElButton id="trace-back" @click="renderTraceProducts">
@@ -361,7 +361,7 @@ onMounted(loadTrace)
         </div>
       </FaPageMain>
 
-      <FaPageMain>
+      <FaPageMain class="pts-page-main">
         <div class="flex flex-wrap gap-4 items-center justify-between">
           <div>
             <strong class="text-sm">批次族谱</strong>
@@ -394,7 +394,7 @@ onMounted(loadTrace)
         </div>
       </FaPageMain>
 
-      <FaPageMain>
+      <FaPageMain class="pts-page-main">
         <ElTabs v-model="activeTab">
           <ElTabPane name="batches" :label="`生产批次（${traceBatches.length}）`">
             <p class="pts-muted text-sm mt-0 mb-3">

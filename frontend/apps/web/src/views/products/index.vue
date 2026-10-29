@@ -10,6 +10,7 @@
  */
 import type { AnyRecord } from '@/api/types'
 import catalogApi from '@/api/modules/catalog'
+import { useIsMobile } from '@/composables/responsive'
 import { confirmAction, notifyError, notifySuccess } from '@/utils/feedback'
 import CodeGenerateDialog from './components/CodeGenerateDialog.vue'
 import ProductFormDialog from './components/ProductFormDialog.vue'
@@ -20,6 +21,9 @@ defineOptions({
 })
 
 type StockFilter = 'ALL' | 'ACTIVE' | 'LOW' | 'OUT'
+
+/** 手机上产品表改用卡片，桌面上仍是完整表格。 */
+const isMobile = useIsMobile()
 
 const router = useRouter()
 const appAccountStore = useAppAccountStore()
@@ -174,7 +178,7 @@ onMounted(load)
 
 <template>
   <div class="pts-page">
-    <FaPageHeader :title="pageTitle" :description="pageDescription">
+    <FaPageHeader class="pts-page-header" :title="pageTitle" :description="pageDescription">
       <ElButton id="open-product-modal" type="primary" @click="openProductForm()">
         <template #icon>
           <FaIcon name="i-ri:add-line" />
@@ -182,7 +186,7 @@ onMounted(load)
         添加新产品
       </ElButton>
     </FaPageHeader>
-    <FaPageMain>
+    <FaPageMain class="pts-page-main">
       <template #title>
         <span class="text-foreground font-medium">产品列表</span>
         <span id="product-list-hint" class="text-xs ml-2">{{ listHint }}</span>
@@ -204,7 +208,73 @@ onMounted(load)
         <span id="product-result-count" class="pts-muted text-sm">显示 {{ filtered.length }} / {{ products.length }}</span>
       </div>
       <div id="product-grid">
-        <ElTable v-loading="loading" :data="filtered" row-key="id" row-class-name="cursor-pointer" stripe @row-click="onRowClick">
+        <PtsCardList
+          v-if="isMobile"
+          :items="filtered"
+          :loading="loading"
+          empty-text="暂无产品"
+          :empty-hint="emptyHint"
+          empty-icon="i-ri:box-3-line"
+        >
+          <template #card="{ item }">
+            <div class="flex gap-3 items-start">
+              <img v-if="productThumbUrl(item)" :src="productThumbUrl(item)" alt="" loading="lazy" class="pts-thumb">
+              <span v-else class="pts-thumb pts-thumb-empty" aria-hidden="true">
+                <FaIcon name="i-ri:image-line" />
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="pts-card-tags">
+                  <span class="pts-card-title">{{ item.name }}</span>
+                  <ElTag :type="item.active ? 'success' : 'info'" size="small" disable-transitions>
+                    {{ item.active ? '启用' : '停用' }}
+                  </ElTag>
+                  <ElTag v-if="isAdmin && item.componentCount" :type="stockTag(item).type" size="small" disable-transitions>
+                    {{ stockTag(item).label }}
+                  </ElTag>
+                </div>
+                <span class="pts-cell-sub pts-code">{{ item.productCode }}</span>
+              </div>
+            </div>
+            <dl class="pts-card-row">
+              <dt>部件与供应批次</dt>
+              <dd>{{ item.componentCount ? `${item.componentCount} 项` : '采购产品' }}</dd>
+            </dl>
+            <template v-if="isAdmin && item.componentCount">
+              <dl class="pts-card-row">
+                <dt>生成批次</dt>
+                <dd>{{ item.generationBatchCount }} 个 · {{ item.generatedCount }} 套</dd>
+              </dl>
+              <dl class="pts-card-row">
+                <dt>可生成</dt>
+                <dd>{{ item.availableUnits == null ? '未绑定' : `${item.availableUnits} 套` }}</dd>
+              </dl>
+            </template>
+            <div class="pts-card-foot">
+              <div class="flex flex-wrap gap-2">
+                <template v-if="isAdmin">
+                  <ElButton size="small" @click="openProductDetail(item)">
+                    详情
+                  </ElButton>
+                  <ElButton size="small" @click="openProductForm(item)">
+                    编辑
+                  </ElButton>
+                  <ElButton v-if="item.componentCount" size="small" type="primary" @click="openCodeModal(item)">
+                    生成二维码
+                  </ElButton>
+                </template>
+                <template v-else>
+                  <ElButton size="small" @click="openProductForm(item)">
+                    编辑
+                  </ElButton>
+                  <ElButton size="small" type="danger" plain :loading="deletingId === item.id" @click="deleteProduct(item)">
+                    删除
+                  </ElButton>
+                </template>
+              </div>
+            </div>
+          </template>
+        </PtsCardList>
+        <ElTable v-else v-loading="loading" :data="filtered" row-key="id" row-class-name="cursor-pointer" stripe @row-click="onRowClick">
           <template #empty>
             <div v-if="!loading" class="pts-empty">
               <FaIcon name="i-ri:box-3-line" class="text-3xl mb-2" />

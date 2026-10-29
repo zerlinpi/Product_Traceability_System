@@ -356,8 +356,8 @@ async function submit() {
       </div>
 
       <section v-if="isAdmin" id="product-components-section" v-loading="catalogLoading" class="mb-5">
-        <div class="mb-3 flex gap-3 items-start justify-between">
-          <div>
+        <div class="mb-3 flex flex-wrap gap-3 items-start justify-between">
+          <div class="min-w-0">
             <h3 class="text-sm font-semibold m-0">
               产品部件
             </h3>

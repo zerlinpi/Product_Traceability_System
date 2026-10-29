@@ -1,0 +1,1 @@
+var e=[120,60,120];function t(e=18){if(!(typeof navigator>`u`||typeof navigator.vibrate!=`function`))try{navigator.vibrate(e)}catch{}}export{t as n,e as t};

@@ -79,8 +79,12 @@ const isSubSidebarEnable = computed(() => {
 const isTopbarEnable = computed(() => true)
 
 // 标签栏是否显示
+//
+// 移动端不显示：标签栏在手机上只有 42px 高却总要横向滚动，框架弹出的
+// 「用鼠标滚轮浏览标签栏」提示在触屏上毫无意义，还会盖住页面标题。手机上
+// 切换页面的入口是底部标签栏（slots/layout-bottom）与抽屉导航。
 const isTabbarEnable = computed(() => {
-  return appSettingsStore.settings.topbar.tabbar
+  return appSettingsStore.settings.topbar.tabbar && appSettingsStore.mode !== 'mobile'
 })
 
 // 工具栏是否显示

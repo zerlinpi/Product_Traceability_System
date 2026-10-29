@@ -216,7 +216,7 @@ onMounted(async () => {
   <div class="pts-page">
     <!-- 二维码生成批次：本批全部产品主码与部件码 -->
     <template v-if="batchPage">
-      <FaPageHeader :description="batchMeta">
+      <FaPageHeader class="pts-page-header" :description="batchMeta">
         <template #title>
           <span class="pts-step-label block">二维码生成批次</span>
           <span id="batch-detail-code" class="pts-code text-2xl">{{ batchPage.batch.batchCode }}</span>
@@ -236,7 +236,7 @@ onMounted(async () => {
           </ElButton>
         </div>
       </FaPageHeader>
-      <FaPageMain>
+      <FaPageMain class="pts-page-main">
         <section id="product-batch-detail" ref="batchSection" v-loading="batchLoading" aria-label="二维码生成批次">
           <div class="pts-toolbar">
             <span id="batch-pagination-summary" class="pts-muted text-sm">{{ batchSummary }}</span>
@@ -298,7 +298,7 @@ onMounted(async () => {
 
     <!-- 产品详情 -->
     <template v-else>
-      <FaPageHeader :description="product?.productCode || (loaded ? '' : '正在加载产品详情…')">
+      <FaPageHeader class="pts-page-header" :description="product?.productCode || (loaded ? '' : '正在加载产品详情…')">
         <template #title>
           <span class="pts-step-label block">产品详情</span>
           <span id="product-detail-name">{{ product?.name || '产品详情' }}</span>
@@ -343,7 +343,7 @@ onMounted(async () => {
       </FaPageHeader>
 
       <div id="product-detail" v-loading="loading">
-        <FaPageMain v-if="loaded && !loading && !product">
+        <FaPageMain class="pts-page-main" v-if="loaded && !loading && !product">
           <div v-if="loadFailed" class="pts-empty">
             <FaIcon name="i-ri:error-warning-line" class="text-3xl mb-2" />
             <div class="text-base font-medium">
@@ -371,7 +371,7 @@ onMounted(async () => {
         </FaPageMain>
 
         <template v-if="product">
-          <FaPageMain v-if="isAdmin">
+          <FaPageMain class="pts-page-main" v-if="isAdmin">
             <div id="product-summary-strip" class="pts-metrics">
               <div v-for="item in summary" :key="item.label" class="pts-metric">
                 <span class="pts-metric-label">{{ item.label }}</span>
@@ -381,7 +381,7 @@ onMounted(async () => {
             </div>
           </FaPageMain>
 
-          <FaPageMain>
+          <FaPageMain class="pts-page-main">
             <template #title>
               <span class="text-foreground font-medium">产品资料</span>
               <span class="text-xs ml-2">已填写的产品档案字段，可在“编辑”中维护</span>
@@ -403,7 +403,7 @@ onMounted(async () => {
           </FaPageMain>
 
           <template v-if="isAdmin">
-            <FaPageMain>
+            <FaPageMain class="pts-page-main">
               <template #title>
                 <span class="text-foreground font-medium">部件与库存</span>
                 <span class="text-xs ml-2">每套产品的用量及当前绑定供应批次</span>
@@ -436,7 +436,7 @@ onMounted(async () => {
               </ElTable>
             </FaPageMain>
 
-            <FaPageMain>
+            <FaPageMain class="pts-page-main">
               <template #title>
                 <span class="text-foreground font-medium">二维码生成批次</span>
                 <span class="text-xs ml-2">点击批次查看该次生成的全部产品主码与部件码</span>

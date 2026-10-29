@@ -104,7 +104,8 @@ export const useAppAccountStore = defineStore('appAccount', () => {
   }
 
   function resetNavigation() {
-    appSettingsStore.updateSettings({}, true)
+    // 恢复默认设置，同时保留与当前显示模式相关的布局状态（手机收起抽屉）。
+    appSettingsStore.resetSettings()
     appTabbarStore.clean()
     appRouteStore.removeRoutes()
     appMenuStore.setActived(0)

@@ -131,6 +131,29 @@ function goView(view: string) {
   router.push({ name: view })
 }
 
+/*
+ * 手机上面板里的表格是横向滚动的，操作列往往落在屏幕外。让整行点击等同于
+ * 点该行的操作按钮，这样不看滚动条也能处理待办；行内按钮加 .stop，
+ * 避免同一次点击既触发行点击又触发按钮。
+ */
+function onTaskRowClick(row: AnyRecord) {
+  goView(String(row.view))
+}
+
+function onBatchQueueRowClick(row: AnyRecord) {
+  if (batchQualityStatus(row) === 'ASSEMBLED') {
+    openBatchQuality(row)
+  }
+}
+
+function onUnitQueueRowClick(row: AnyRecord) {
+  openRecordQuality(row)
+}
+
+function onRecentBatchRowClick(row: AnyRecord) {
+  openBatchDetail(row.id)
+}
+
 function openSupplier(supplierId: unknown) {
   const id = Number(supplierId)
   if (Number.isInteger(id) && id > 0) {
@@ -229,7 +252,7 @@ onMounted(loadDashboard)
 
 <template>
   <div class="pts-page">
-    <FaPageHeader title="数据概览" description="查看当前产品、二维码与录入状态">
+    <FaPageHeader class="pts-page-header" title="数据概览" description="查看当前产品、二维码与录入状态">
       <div class="flex flex-wrap gap-3 items-center">
         <span id="dashboard-refreshed-at" class="pts-muted text-xs" aria-live="polite">{{ refreshedLabel }}</span>
         <ElButton :loading="loading" @click="loadDashboard">
@@ -272,7 +295,7 @@ onMounted(loadDashboard)
                 <FaIcon name="i-ri:arrow-right-s-line" class="ml-1" />
               </ElButton>
             </header>
-            <ElTable id="dashboard-task-list" v-loading="loading" :data="tasks" row-key="key" empty-text="今日暂无待办任务">
+            <ElTable id="dashboard-task-list" v-loading="loading" :data="tasks" row-key="key" row-class-name="cursor-pointer" empty-text="今日暂无待办任务" @row-click="onTaskRowClick">
               <ElTableColumn label="类型" width="70">
                 <template #default="{ row }">
                   <span class="pts-task-type" :data-tone="row.tone" aria-hidden="true">
@@ -301,7 +324,7 @@ onMounted(loadDashboard)
               </ElTableColumn>
               <ElTableColumn label="操作" width="110" align="right">
                 <template #default="{ row }">
-                  <ElButton size="small" :aria-label="`去处理：${row.title}`" @click="goView(row.view)">
+                  <ElButton size="small" :aria-label="`去处理：${row.title}`" @click.stop="goView(row.view)">
                     去处理
                   </ElButton>
                 </template>
@@ -323,7 +346,7 @@ onMounted(loadDashboard)
                 <FaIcon name="i-ri:arrow-right-s-line" class="ml-1" />
               </ElButton>
             </header>
-            <ElTable id="dashboard-quality-queue" v-loading="loading" :data="batchQueue" row-key="id" empty-text="当前没有待处理批次">
+            <ElTable id="dashboard-quality-queue" v-loading="loading" :data="batchQueue" row-key="id" row-class-name="cursor-pointer" empty-text="当前没有待处理批次" @row-click="onBatchQueueRowClick">
               <ElTableColumn label="批次 / 产品" min-width="220">
                 <template #default="{ row }">
                   <span class="pts-code pts-cell-main">{{ row.batchCode || '-' }}</span>
@@ -349,7 +372,7 @@ onMounted(loadDashboard)
               </ElTableColumn>
               <ElTableColumn label="操作" width="100" align="right">
                 <template #default="{ row }">
-                  <ElButton v-if="batchQualityStatus(row) === 'ASSEMBLED'" size="small" type="primary" plain :aria-label="`处理批次 ${row.batchCode || ''}`" @click="openBatchQuality(row)">
+                  <ElButton v-if="batchQualityStatus(row) === 'ASSEMBLED'" size="small" type="primary" plain :aria-label="`处理批次 ${row.batchCode || ''}`" @click.stop="openBatchQuality(row)">
                     处理
                   </ElButton>
                   <span v-else class="pts-cell-sub">已暂扣</span>
@@ -389,7 +412,7 @@ onMounted(loadDashboard)
                 批量处理
               </ElButton>
             </div>
-            <ElTable id="dashboard-unit-quality-queue" :data="unitQueue" row-key="id" empty-text="当前没有待处理记录">
+            <ElTable id="dashboard-unit-quality-queue" :data="unitQueue" row-key="id" row-class-name="cursor-pointer" empty-text="当前没有待处理记录" @row-click="onUnitQueueRowClick">
               <ElTableColumn width="52">
                 <template #header>
                   <span class="sr-only">选择</span>
@@ -428,7 +451,7 @@ onMounted(loadDashboard)
               </ElTableColumn>
               <ElTableColumn label="操作" width="100" align="right">
                 <template #default="{ row }">
-                  <ElButton size="small" type="primary" plain :aria-label="`处理 ${recordMachineLabel(row)}`" @click="openRecordQuality(row)">
+                  <ElButton size="small" type="primary" plain :aria-label="`处理 ${recordMachineLabel(row)}`" @click.stop="openRecordQuality(row)">
                     处理
                   </ElButton>
                 </template>
@@ -450,7 +473,7 @@ onMounted(loadDashboard)
                 <FaIcon name="i-ri:arrow-right-s-line" class="ml-1" />
               </ElButton>
             </header>
-            <ElTable id="dashboard-code-sets" v-loading="loading" :data="recentBatches" row-key="id" empty-text="尚未生成生产批次">
+            <ElTable id="dashboard-code-sets" v-loading="loading" :data="recentBatches" row-key="id" row-class-name="cursor-pointer" empty-text="尚未生成生产批次" @row-click="onRecentBatchRowClick">
               <ElTableColumn label="产品" min-width="180">
                 <template #default="{ row }">
                   <span class="pts-cell-main">{{ row.productName || '-' }}</span>
@@ -459,7 +482,7 @@ onMounted(loadDashboard)
               </ElTableColumn>
               <ElTableColumn label="批次码" min-width="220">
                 <template #default="{ row }">
-                  <ElButton link type="primary" class="pts-code" :aria-label="`查看批次 ${row.batchCode || ''} 详情`" @click="openBatchDetail(row.id)">
+                  <ElButton link type="primary" class="pts-code" :aria-label="`查看批次 ${row.batchCode || ''} 详情`" @click.stop="openBatchDetail(row.id)">
                     {{ row.batchCode || '-' }}
                   </ElButton>
                 </template>

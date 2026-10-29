@@ -75,7 +75,7 @@ onMounted(load)
 
 <template>
   <div class="pts-page">
-    <FaPageHeader :description="batch ? `${batch.productName || '-'} · 计划 ${batch.plannedQuantity ?? '-'} 台 · ${formatDate(batch.generatedAt)}` : '生产批次详情'">
+    <FaPageHeader class="pts-page-header" :description="batch ? `${batch.productName || '-'} · 计划 ${batch.plannedQuantity ?? '-'} 台 · ${formatDate(batch.generatedAt)}` : '生产批次详情'">
       <template #title>
         <span class="pts-code text-2xl">{{ batch?.batchCode || '生产批次详情' }}</span>
       </template>
@@ -95,7 +95,7 @@ onMounted(load)
       </div>
     </FaPageHeader>
     <div v-loading="loading">
-      <FaPageMain>
+      <FaPageMain class="pts-page-main">
         <div class="pts-metrics">
           <div v-for="item in summary" :key="item.label" class="pts-metric">
             <span class="pts-metric-label">{{ item.label }}</span>
@@ -123,7 +123,7 @@ onMounted(load)
           </dl>
         </div>
       </FaPageMain>
-      <FaPageMain title="供应来源 · 供应批次消耗">
+      <FaPageMain class="pts-page-main" title="供应来源 · 供应批次消耗">
         <p class="pts-muted text-sm mb-3">
           本批次消耗的供应批次、供应部件与消耗数量
         </p>

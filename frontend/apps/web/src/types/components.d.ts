@@ -69,6 +69,7 @@ declare module 'vue' {
     FaTooltip: typeof import('@fantastic-admin/components')['FaTooltip']
     FaTrend: typeof import('@fantastic-admin/components')['FaTrend']
     PtsBatchQualityDialog: typeof import('./../components/PtsBatchQualityDialog/index.vue')['default']
+    PtsCardList: typeof import('./../components/PtsCardList/index.vue')['default']
   }
 }
 
@@ -131,4 +132,5 @@ declare global {
   const FaTooltip: typeof import('@fantastic-admin/components')['FaTooltip']
   const FaTrend: typeof import('@fantastic-admin/components')['FaTrend']
   const PtsBatchQualityDialog: typeof import('./../components/PtsBatchQualityDialog/index.vue')['default']
+  const PtsCardList: typeof import('./../components/PtsCardList/index.vue')['default']
 }

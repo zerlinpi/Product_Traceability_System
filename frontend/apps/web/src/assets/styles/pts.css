@@ -1310,3 +1310,567 @@
   font-size: 13px;
   color: #555;
 }
+
+/* ==========================================================================
+ * 响应式：手机与竖屏平板
+ * ==========================================================================
+ *
+ * 触发条件只有一处：`body[data-mode="mobile"]`，由 store/modules/app/settings.ts
+ * 的 setMode() 写入（<1024px 的窗口，或任何手机/平板 UA）。不要在这里重新
+ * 判断屏幕宽度——两套断点迟早会打架。
+ *
+ * 这一层解决「同一个 DOM，窄屏怎么排」，四类问题：
+ *
+ *   1. 页面骨架：标题区、卡片区在窄屏上的留白与层级；
+ *   2. 表单与弹窗：桌面的左右标签 + 居中弹窗在手机上不可用，改为纵向标签 +
+ *      底部抽屉式弹窗；
+ *   3. 数据表：宽度收不住时保证横向滚动可用，并把密度调紧；
+ *   4. 触控：所有可点元素至少 44px，并给按下态（触屏没有 hover）。
+ *
+ * 需要改 DOM 结构的地方（宽表 → 卡片）不在这里，见 components/PtsCardList。
+ */
+
+:root {
+  /* 触控目标的最小高度。iOS HIG 44pt、Material 48dp，取 44px 折中。 */
+  --pts-tap-min: 44px;
+}
+
+[data-mode="mobile"] {
+  /* 顶栏两层（标签栏 + 工具栏）在手机上各占 50px，压缩到 42/44 把高度还给内容。 */
+  --g-tabbar-height: 42px;
+  --g-toolbar-height: 44px;
+}
+
+/* ---- 1. 页面骨架 ---------------------------------------------------------- */
+
+[data-mode="mobile"] .pts-page {
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+
+/* FaPageHeader：标题缩小一号，操作按钮独占一行且撑满宽度（拇指更好点）。 */
+[data-mode="mobile"] .pts-page-header {
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+
+[data-mode="mobile"] .pts-page-header .text-2xl {
+  font-size: 19px;
+  line-height: 1.35;
+}
+
+[data-mode="mobile"] .pts-page-header .text-sm {
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+/*
+ * 标题区右侧的操作区：手机上一律独占一行、按钮撑满宽度。
+ * 不去猜插槽里有几个按钮——「平分一行」在 390px 下会把两个中文按钮挤成两行
+ * 且左右不对齐，反而更乱；整宽堆叠永远是可预期的。
+ */
+[data-mode="mobile"] .pts-page-header > .ml-a {
+  flex: 1 1 100%;
+  margin-left: 0;
+}
+
+[data-mode="mobile"] .pts-page-header > .ml-a .el-button {
+  width: 100%;
+}
+
+/* FaPageMain：留白收紧，标题行跟着缩。 */
+[data-mode="mobile"] .pts-page-main {
+  margin: 10px;
+  padding: 12px;
+}
+
+[data-mode="mobile"] .pts-page-main > .bg-muted {
+  padding: 10px 12px;
+  margin: -12px -12px 10px;
+}
+
+/* ---- 2. 工具栏 / 筛选条 ---------------------------------------------------- */
+
+/*
+ * 桌面上一行放得下「搜索框 + 筛选 + 计数」，手机上这一行会挤成三个半截控件。
+ * 改为纵向堆叠、控件撑满，计数单独一行。
+ */
+[data-mode="mobile"] .pts-toolbar,
+[data-mode="mobile"] .pts-toolbar-filters {
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+}
+
+/*
+ * 页面里的筛选控件常带 `w-72` / `w-40!` 这类固定宽度（桌面上一行放得下），
+ * 手机上一律撑满整行，否则「开始时间 / 结束时间」只剩一半宽度、日期显示不全。
+ * 这里用 !important 压过页面上的宽度工具类。
+ */
+[data-mode="mobile"] .pts-toolbar .el-input,
+[data-mode="mobile"] .pts-toolbar .el-select,
+[data-mode="mobile"] .pts-toolbar .el-input-number,
+[data-mode="mobile"] .pts-toolbar .el-date-editor {
+  width: 100% !important;
+}
+
+[data-mode="mobile"] .pts-filter-bar {
+  flex-direction: column;
+  gap: 10px;
+  align-items: stretch;
+}
+
+[data-mode="mobile"] .pts-filter-grow {
+  flex: 1 1 auto;
+  max-width: none;
+}
+
+/* ---- 3. 数据表 ------------------------------------------------------------ */
+
+/*
+ * 宽表在手机上不做「挤压列宽」——那会把型号、批次码这类内容挤成每行两个字。
+ * 保持 min-width 让表格横向滚动，同时把行高与内边距调紧，一屏能看到更多行。
+ * 列数超过 5 的主要列表页另走卡片视图（PtsCardList），这里兜住其余页面。
+ */
+[data-mode="mobile"] .el-table {
+  font-size: 13px;
+}
+
+[data-mode="mobile"] .el-table .cell {
+  padding: 0 8px;
+  line-height: 1.45;
+}
+
+[data-mode="mobile"] .el-table th.el-table__cell {
+  padding: 6px 0;
+}
+
+[data-mode="mobile"] .el-table td.el-table__cell {
+  padding: 8px 0;
+}
+
+[data-mode="mobile"] .el-table__empty-block {
+  min-height: 120px;
+}
+
+/* 横向可滚动时给一个视觉提示，否则用户以为表格被裁掉了。 */
+[data-mode="mobile"] .el-table__body-wrapper,
+[data-mode="mobile"] .el-table__header-wrapper {
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---- 4. 弹窗：底部抽屉 ------------------------------------------------------ */
+
+/*
+ * 桌面的居中弹窗在 390px 宽下只剩一条缝：标题、正文、按钮互相挤压。
+ * 手机上改为从底部升起的整宽面板——顶部固定标题、正文滚动、底部固定按钮，
+ * 按钮撑满并避开 iOS 的手势条（env(safe-area-inset-bottom)）。
+ */
+[data-mode="mobile"] .el-overlay-dialog {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+
+[data-mode="mobile"] .el-dialog {
+  --el-dialog-width: 100% !important;
+
+  display: flex;
+  flex-direction: column;
+  max-height: 92vh;
+  margin: 0 !important;
+  border-radius: 14px 14px 0 0;
+}
+
+[data-mode="mobile"] .el-dialog__header {
+  flex: none;
+  padding: 14px 16px 10px;
+  margin-right: 0;
+  border-bottom: 1px solid oklch(var(--border));
+}
+
+[data-mode="mobile"] .el-dialog__title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+[data-mode="mobile"] .el-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+[data-mode="mobile"] .el-dialog__footer {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid oklch(var(--border));
+}
+
+[data-mode="mobile"] .el-dialog__footer .el-button {
+  flex: 1 1 0;
+  margin-left: 0;
+}
+
+/* 抽屉（若有）同样整宽，避免在窄屏上露出一条背景。 */
+[data-mode="mobile"] .el-drawer {
+  width: 100% !important;
+  max-width: 100%;
+}
+
+/* 确认框 / 输入框：留出安全边距，不贴边。 */
+[data-mode="mobile"] .el-message-box {
+  width: calc(100vw - 32px);
+  max-width: 420px;
+}
+
+[data-mode="mobile"] .el-message-box__btns .el-button {
+  min-height: 38px;
+}
+
+/* ---- 5. 表单 -------------------------------------------------------------- */
+
+/*
+ * 桌面的 label 在左侧、定宽右对齐；手机上标签会把输入框挤到 200px 以下，
+ * 长标签（「修正值须为…」）还会换行错位。改为纵向：标签在上、控件撑满。
+ */
+[data-mode="mobile"] .el-form-item {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+[data-mode="mobile"] .el-form-item__label,
+[data-mode="mobile"] .el-form-item__label-wrap {
+  justify-content: flex-start;
+  width: auto !important;
+  margin-left: 0 !important;
+  padding: 0 0 4px;
+  text-align: start;
+}
+
+[data-mode="mobile"] .el-form-item__content {
+  margin-left: 0 !important;
+}
+
+[data-mode="mobile"] .el-input-number {
+  width: 100%;
+}
+
+[data-mode="mobile"] .el-input-number .el-input__inner {
+  text-align: start;
+}
+
+[data-mode="mobile"] .el-collapse-item__header {
+  min-height: var(--pts-tap-min);
+}
+
+/*
+ * 表单里用 ElRow/ElCol 排的两栏（如「自定义前缀 + 计划台数」）在手机上各剩
+ * 一半宽度，输入框只剩 150px。窄屏下一律独占一行。
+ */
+[data-mode="mobile"] .el-row > [class*="el-col-"] {
+  flex: 0 0 100%;
+  max-width: 100%;
+}
+
+/* ---- 6. 触控目标与按下态 ---------------------------------------------------- */
+
+[data-mode="mobile"] .el-button {
+  min-height: 40px;
+}
+
+[data-mode="mobile"] .el-button.is-link,
+[data-mode="mobile"] .el-button.is-text {
+  min-height: 32px;
+  padding-right: 6px;
+  padding-left: 6px;
+}
+
+[data-mode="mobile"] .el-input__wrapper,
+[data-mode="mobile"] .el-select__wrapper,
+[data-mode="mobile"] .el-textarea__inner {
+  min-height: 40px;
+}
+
+/*
+ * 扫码页的「输入 + 提交」一行：输入框在手机上已经拔高到 64px（见上方的
+ * .pts-scan-box 规则），提交按钮必须跟着同高，否则一行里两个控件高低不齐。
+ */
+[data-mode="mobile"] .pts-scan-submit {
+  min-height: 64px;
+  padding-inline: 20px;
+  font-size: 16px;
+}
+
+/* 触屏没有 hover，按下态必须自己给：轻微缩放 + 底色，确认「点到了」。 */
+[data-mode="mobile"] .el-button:active:not(.is-disabled),
+[data-mode="mobile"] .el-table__row:active > td.el-table__cell {
+  opacity: 0.72;
+}
+
+[data-mode="mobile"] .el-table__row {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---- 7. 底部标签栏（slots/LayoutBottom） ------------------------------------- */
+
+/*
+ * 层级：布局把本插槽放在 z-1030，高于抽屉遮罩（1009），所以抽屉展开时必须
+ * 主动让位，否则标签栏会浮在遮罩上方。
+ */
+.pts-tabbar {
+  padding-bottom: env(safe-area-inset-bottom);
+  background: oklch(var(--background));
+  transition: transform 0.22s ease, opacity 0.18s ease;
+}
+
+.pts-tabbar.is-behind-drawer {
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(100%);
+}
+
+.pts-tabbar-inner {
+  display: flex;
+  align-items: stretch;
+  height: 56px;
+}
+
+.pts-tabbar-item {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.1;
+  color: oklch(var(--muted-foreground));
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  transition: color 0.15s, background-color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pts-tabbar-item:active {
+  background: oklch(var(--muted) / 60%);
+}
+
+.pts-tabbar-item:focus-visible {
+  outline: 2px solid oklch(var(--ring));
+  outline-offset: -2px;
+}
+
+.pts-tabbar-item.is-active {
+  color: oklch(var(--primary));
+}
+
+/* 选中态：图标上方一道 2px 的绿条，比整块变色更克制，也不抢内容。 */
+.pts-tabbar-item.is-active::before {
+  position: absolute;
+  top: 0;
+  width: 22px;
+  height: 2px;
+  content: "";
+  background: oklch(var(--primary));
+  border-radius: 0 0 2px 2px;
+}
+
+.pts-tabbar-icon {
+  font-size: 21px;
+  line-height: 1;
+}
+
+.pts-tabbar-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- 8. 卡片列表（components/PtsCardList） ----------------------------------- */
+
+.pts-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: opacity 0.15s;
+}
+
+.pts-card-list.is-loading {
+  opacity: 0.6;
+}
+
+.pts-card-list-items,
+.pts-card-list-skeletons {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+/* 竖屏平板 / 横屏手机：一屏两列，避免单列卡片被拉成很宽的一条。 */
+@media (min-width: 640px) {
+  .pts-card-list-items,
+  .pts-card-list-skeletons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pts-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--pts-tap-min);
+  padding: 12px 14px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: oklch(var(--card));
+  border: 1px solid oklch(var(--border));
+  border-radius: 10px;
+}
+
+.pts-card-action {
+  cursor: pointer;
+  transition: background-color 0.12s, border-color 0.12s, transform 0.12s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pts-card-action:active {
+  background: oklch(var(--muted) / 55%);
+  border-color: oklch(var(--primary) / 45%);
+  transform: scale(0.995);
+}
+
+.pts-card-action:focus-visible {
+  outline: 2px solid oklch(var(--ring));
+  outline-offset: 2px;
+}
+
+.pts-card-skeleton {
+  height: 92px;
+  background: oklch(var(--muted) / 60%);
+  border-style: dashed;
+  animation: pts-skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pts-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pts-card-skeleton {
+    animation: none;
+  }
+}
+
+/* 卡片内部的通用行：左标签右值、底部操作条。 */
+.pts-card-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.pts-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.pts-card-row {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.pts-card-row > dt {
+  flex: none;
+  color: oklch(var(--muted-foreground));
+}
+
+.pts-card-row > dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.pts-card-foot {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  margin-top: 2px;
+  border-top: 1px solid oklch(var(--border));
+}
+
+/*
+ * 卡片式多选：整卡点击切换，状态由一个图标表示。
+ * 卡片本身是 <button>，里面不能再嵌 checkbox —— 嵌套可点元素既不合规，
+ * 也会让「点哪儿都选中」和「点哪儿都不选中」变得难以预料。
+ */
+.pts-pick-icon {
+  flex: none;
+  font-size: 22px;
+  color: oklch(var(--muted-foreground));
+  transition: color 0.15s;
+}
+
+.pts-pick-icon.is-on {
+  color: oklch(var(--primary));
+}
+
+/* ---- 9. 窄屏（<480px）进一步收紧 --------------------------------------------- */
+
+@media (max-width: 480px) {
+  [data-mode="mobile"] .pts-page-header {
+    padding: 10px 12px;
+  }
+
+  [data-mode="mobile"] .pts-page-main {
+    margin: 8px;
+    padding: 10px;
+  }
+
+  [data-mode="mobile"] .pts-metric {
+    padding: 12px;
+  }
+
+  [data-mode="mobile"] .pts-metric-value {
+    font-size: 19px;
+  }
+
+  /* 扫码页的说明文字在窄屏上要短：这里只压行高，不隐藏内容。 */
+  [data-mode="mobile"] .pts-scan-feedback strong {
+    font-size: 18px;
+  }
+
+  [data-mode="mobile"] .pts-scan-feedback span {
+    font-size: 15px;
+  }
+}

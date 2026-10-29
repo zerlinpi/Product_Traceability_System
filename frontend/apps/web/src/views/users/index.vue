@@ -204,7 +204,7 @@ onMounted(load)
 
 <template>
   <div class="pts-page">
-    <FaPageHeader title="用户管理" description="创建管理员、仓管或运营账号；每个账号只属于一个角色，仓管可操作全部产品">
+    <FaPageHeader class="pts-page-header" title="用户管理" description="创建管理员、仓管或运营账号；每个账号只属于一个角色，仓管可操作全部产品">
       <ElButton id="open-user-modal" type="primary" @click="openUserModal()">
         <template #icon>
           <FaIcon name="i-ri:user-add-line" />
@@ -212,7 +212,7 @@ onMounted(load)
         添加账号
       </ElButton>
     </FaPageHeader>
-    <FaPageMain>
+    <FaPageMain class="pts-page-main">
       <template #title>
         <span class="text-foreground font-medium">账号列表</span>
         <span class="text-xs ml-2">管理员统一设置账号角色与启用状态</span>

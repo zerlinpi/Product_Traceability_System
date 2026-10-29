@@ -6,6 +6,7 @@
  */
 import type { AnyRecord } from '@/api/types'
 import batchesApi from '@/api/modules/batches'
+import { useIsMobile } from '@/composables/responsive'
 import { formatDate, qualityStatus } from '@/utils/format'
 import { notifyError } from '@/utils/feedback'
 import PtsListWindowNotice from '../../components/PtsListWindowNotice.vue'
@@ -15,6 +16,9 @@ defineOptions({
 })
 
 const appAccountStore = useAppAccountStore()
+
+/** 手机上记录表改用卡片。 */
+const isMobile = useIsMobile()
 
 const loading = ref(false)
 const records = ref<AnyRecord[]>([])
@@ -51,8 +55,8 @@ onMounted(load)
 
 <template>
   <div class="pts-page">
-    <FaPageHeader :title="title" :description="help" />
-    <FaPageMain>
+    <FaPageHeader class="pts-page-header" :title="title" :description="help" />
+    <FaPageMain class="pts-page-main">
       <PtsListWindowNotice url="/api/batch-trace-records" />
       <div class="pts-toolbar">
         <ElInput id="my-record-search" v-model="search" placeholder="搜索批次码或产品" clearable class="w-72" aria-label="搜索批次登记记录">
@@ -62,7 +66,37 @@ onMounted(load)
         </ElInput>
         <span class="pts-muted text-sm">显示 {{ filtered.length }} / {{ records.length }}</span>
       </div>
-      <ElTable id="my-record-table" v-loading="loading" :data="filtered" row-key="id" empty-text="暂无批次登记记录" stripe>
+      <PtsCardList
+        v-if="isMobile"
+        :items="filtered"
+        :loading="loading"
+        empty-text="暂无批次登记记录"
+        empty-hint="现场批次登记成功后在此显示"
+        empty-icon="i-ri:file-list-3-line"
+      >
+        <template #card="{ item }">
+          <div class="pts-card-tags">
+            <span class="pts-card-title">{{ item.productName || '-' }}</span>
+            <ElTag :type="qualityStatus(item.qualityStatus || 'ASSEMBLED').type" size="small" disable-transitions>
+              {{ qualityStatus(item.qualityStatus || 'ASSEMBLED').label }}
+            </ElTag>
+          </div>
+          <span class="pts-cell-sub pts-code">{{ item.batchCode || '-' }}</span>
+          <dl class="pts-card-row">
+            <dt>登记台数</dt>
+            <dd>{{ item.registeredQuantity ?? '-' }}</dd>
+          </dl>
+          <dl class="pts-card-row">
+            <dt>操作人</dt>
+            <dd>{{ item.operatorName || '-' }}</dd>
+          </dl>
+          <div class="pts-card-foot">
+            <span class="pts-cell-sub">{{ formatDate(item.registeredAt) }}</span>
+            <span class="pts-cell-sub">生成 {{ formatDate(item.generatedAt) }}</span>
+          </div>
+        </template>
+      </PtsCardList>
+      <ElTable v-else id="my-record-table" v-loading="loading" :data="filtered" row-key="id" empty-text="暂无批次登记记录" stripe>
         <ElTableColumn label="批次码" min-width="220">
           <template #default="{ row }">
             <span class="pts-code pts-cell-main">{{ row.batchCode || '-' }}</span>
