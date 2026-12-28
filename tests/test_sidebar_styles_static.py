@@ -196,3 +196,25 @@ def test_every_table_page_keeps_its_actions_reachable_on_a_phone():
             f"{path.relative_to(SRC)} 的表格有操作按钮，但既没有卡片视图、行也不可点、"
             "操作列也没固定——手机上操作列会滚出屏幕"
         )
+
+
+def test_clickable_cards_are_not_native_buttons():
+    """A clickable card may carry action buttons in its #card slot.
+
+    ``PtsCardList`` first rendered the clickable branch as a native ``<button>``.
+    ``UnitRecords`` then put its four row actions in that slot, which made
+    invalid nested buttons — and a click on 质量处理 / 修改 / 删除 bubbled up and
+    toggled the card's selection as well. The card is now a focusable div with
+    role="button" and keyboard activation, so the slot may legally hold buttons,
+    and the UnitRecords action group stops propagation.
+    """
+    card_list = read(SRC / "components" / "PtsCardList" / "index.vue")
+    assert re.search(r'<button[^>]*class="pts-card pts-card-action"', card_list) is None, (
+        "clickable 卡片不能是原生 <button>——插槽里会放操作按钮"
+    )
+    assert 'role="button"' in card_list
+    assert 'tabindex="0"' in card_list
+    assert "@keydown.enter.prevent" in card_list
+
+    unit_records = read(SRC / "views" / "trace" / "components" / "UnitRecords.vue")
+    assert '@click.stop' in unit_records, "操作按钮必须止住冒泡，否则点操作会误切换选中"

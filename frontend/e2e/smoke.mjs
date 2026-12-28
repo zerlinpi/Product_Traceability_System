@@ -227,16 +227,22 @@ try {
     await context.close()
   }
 
+  // Every role, every page it can open, at a phone viewport. The original
+  // mobile check covered only two warehouse pages, so a page that overflowed
+  // or failed to render on a phone could ship unseen by CI.
   console.log('▶ mobile layout (390×844)')
   {
-    const { context, page, events } = await newPage(browser, { width: 390, height: 844 })
-    await login(page, ROLES[1])
-    for (const key of ['batch-entry', 'scan-gun']) {
-      await checkPage(page, key, `mobile-${key}`)
-      drain(events, `mobile/${key}`)
-      console.log(`  ✓ ${key}`)
+    for (const role of ROLES) {
+      const { context, page, events } = await newPage(browser, { width: 390, height: 844 })
+      await login(page, role)
+      drain(events, `${role.name}/mobile-login`)
+      for (const key of role.pages) {
+        const state = await checkPage(page, key, `mobile-${role.name}-${key}`)
+        drain(events, `mobile-${role.name}/${key}`)
+        console.log(`  ✓ ${role.name}/${key}`)
+      }
+      await context.close()
     }
-    await context.close()
   }
 
   // The admin's trace screen is a 7-column / ~1080px table with a 210px action

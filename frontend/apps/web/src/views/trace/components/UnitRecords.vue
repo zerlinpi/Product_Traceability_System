@@ -373,7 +373,9 @@ onMounted(() => {
           </span>
           <span class="pts-cell-sub">{{ formatDate(item.completedAt) }}</span>
         </div>
-        <div class="flex flex-wrap gap-1 justify-end">
+        <!-- 卡片的整卡点按用于切换多选；操作按钮必须止住冒泡，否则点「删除」
+             会顺带把这条记录选中。 -->
+        <div class="flex flex-wrap gap-1 justify-end" @click.stop>
           <ElButton link type="primary" :loading="!!genealogyBusy && genealogyBusy === machineCode(item)" @click="openRecordGenealogy(item)">
             族谱
           </ElButton>

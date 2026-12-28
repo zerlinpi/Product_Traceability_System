@@ -79,9 +79,22 @@ function onSelect(item: AnyRecord, index: number) {
 
     <ul v-else class="pts-card-list-items">
       <li v-for="(item, index) in items" :key="keyOf(item, index)">
-        <button v-if="clickable" type="button" class="pts-card pts-card-action" @click="onSelect(item, index)">
+        <!-- A card that is itself a <button> cannot legally contain action
+             buttons in its #card slot, and a click on one would also toggle
+             selection by bubbling. A focusable div with role="button" keeps
+             whole-card tap and keyboard activation while allowing the slot to
+             carry its own buttons. -->
+        <div
+          v-if="clickable"
+          role="button"
+          tabindex="0"
+          class="pts-card pts-card-action"
+          @click="onSelect(item, index)"
+          @keydown.enter.prevent="onSelect(item, index)"
+          @keydown.space.prevent="onSelect(item, index)"
+        >
           <slot name="card" :item="item" :index="index" />
-        </button>
+        </div>
         <div v-else class="pts-card">
           <slot name="card" :item="item" :index="index" />
         </div>
