@@ -238,6 +238,50 @@ try {
     }
     await context.close()
   }
+
+  // The admin's trace screen is a 7-column / ~1080px table with a 210px action
+  // column that is not pinned — on a phone the buttons sat 3.4 screens to the
+  // right. It is now cards below the breakpoint; this asserts the card view is
+  // what renders, because the table still looks fine in a desktop screenshot.
+  console.log('▶ mobile trace uses cards (390×844)')
+  {
+    const { context, page, events } = await newPage(browser, { width: 390, height: 844 })
+    await login(page, ROLES[0])
+    await page.goto(`${BASE}/#/trace`, { waitUntil: 'networkidle' })
+    await page.waitForTimeout(900)
+
+    // Open a product that actually has batches, so the tab is not just an
+    // empty-state card list.
+    const withBatches = page.locator('#trace-product-grid .pts-product-card')
+      .filter({ hasText: /[1-9]\d* 个生产批次/ })
+    if (await withBatches.count() === 0) {
+      fail('mobile trace: no seeded product has batches to open')
+    }
+    else {
+      await withBatches.first().click()
+      await page.waitForTimeout(1300)
+      const state = await page.evaluate(() => ({
+        table: Boolean(document.querySelector('#trace-record-table')),
+        cardList: Boolean(document.querySelector('.pts-card-list')),
+        cards: document.querySelectorAll('.pts-card').length,
+        overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+      }))
+      if (state.table) {
+        fail('mobile trace: the wide table is still rendered instead of cards')
+      }
+      if (!state.cardList || state.cards === 0) {
+        fail(`mobile trace: expected cards, saw ${state.cards}`)
+      }
+      if (state.overflow) {
+        fail('mobile trace: horizontal overflow')
+      }
+      if (!state.table && state.cards > 0 && !state.overflow) {
+        console.log(`  ✓ trace — ${state.cards} 张批次卡片，无横向溢出`)
+      }
+    }
+    drain(events, 'mobile/trace')
+    await context.close()
+  }
 }
 finally {
   await browser.close()

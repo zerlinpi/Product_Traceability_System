@@ -155,3 +155,44 @@ def test_every_built_stylesheet_is_referenced_or_lazy_loaded():
     for stylesheet in source_files(".css", base=DIST / "assets"):
         name = stylesheet.name
         assert name in html or name in bundles, f"{name} is built but never loaded"
+
+
+# --------------------------------------------------------------------------- #
+# Mobile: a wide table must not put its action column off-screen
+# --------------------------------------------------------------------------- #
+
+
+def test_every_table_page_keeps_its_actions_reachable_on_a_phone():
+    """A table with actions must offer a way to reach them on a 390px screen.
+
+    docs/FRONTEND_RESPONSIVE.md's acceptance list states the rule: a table page
+    either becomes cards (``PtsCardList``), or its rows are clickable, or the
+    action column is pinned with ``fixed="right"``.
+
+    The trace screen (产品查询) met none of them: 7 columns / ~1080px wide, a
+    210px action column with no ``fixed``, and the same for its 逐台录入记录 tab
+    (9 columns / ~1400px, 290px of buttons). On a phone the buttons sat 3.4–4.5
+    screens to the right — and the same document listed the page under 已知限制,
+    contradicting its own checklist.
+
+    A table with no action column at all (batch-gen/detail's consumption list)
+    is fine: there is nothing to lose.
+    """
+    for path in sorted((SRC / "views").rglob("*.vue")):
+        source = read(path)
+        match = re.search(r"<ElTable[\s>]", source)
+        if not match:
+            continue
+        end = source.find("</ElTable>", match.start())
+        table_block = source[match.start() : end if end != -1 else len(source)]
+        if "ElButton" not in table_block:
+            continue
+        reachable = (
+            re.search(r"<PtsCardList[\s>]", source) is not None
+            or "@row-click" in table_block
+            or 'fixed="right"' in table_block
+        )
+        assert reachable, (
+            f"{path.relative_to(SRC)} 的表格有操作按钮，但既没有卡片视图、行也不可点、"
+            "操作列也没固定——手机上操作列会滚出屏幕"
+        )

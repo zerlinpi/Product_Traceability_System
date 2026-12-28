@@ -19,8 +19,10 @@ import catalogApi from '@/api/modules/catalog'
 import recordsApi from '@/api/modules/records'
 import { notifyError, notifyWarning } from '@/utils/feedback'
 import { formatDate, qualityStatus } from '@/utils/format'
+import { useIsMobile } from '@/composables/responsive'
 import GenealogyDialog from './components/GenealogyDialog.vue'
 import UnitRecords from './components/UnitRecords.vue'
+import PtsCardList from '@/components/PtsCardList/index.vue'
 import PtsListWindowNotice from '@/components/PtsListWindowNotice.vue'
 import {
   batchGenealogyView,
@@ -52,6 +54,7 @@ const loading = ref(false)
 const products = ref<AnyRecord[]>([])
 const batches = ref<AnyRecord[]>([])
 const traceProductId = ref<number | null>(null)
+const isMobile = useIsMobile()
 const activeTab = ref<'batches' | 'records'>('batches')
 const unitRecordCount = ref<number | null>(null)
 const unitRecords = ref<{ load: () => Promise<void> }>()
@@ -437,7 +440,53 @@ onMounted(loadTrace)
                  so an empty list here has two possible causes and only one of them
                  is "this product has no batches". -->
                   <PtsListWindowNotice url="/api/production-batches" />
+            <!-- 列数超过 5 的主要列表页走卡片视图（见 docs/FRONTEND_RESPONSIVE.md）：
+                 这张表 7 列、min-width 合计约 1080px，390px 屏上要横滚 3.4 倍，
+                 操作列在最右——手机上等于「看得到批次、点不到操作」。 -->
+            <PtsCardList
+              v-if="isMobile"
+              :items="filteredBatches"
+              :loading="loading"
+              empty-text="当前筛选条件下没有生产批次"
+              empty-icon="i-ri:git-merge-line"
+            >
+              <template #card="{ item }">
+                <div class="pts-card-tags">
+                  <span class="pts-card-title pts-code">{{ item.batchCode || '-' }}</span>
+                  <ElTag v-if="batchRegistered(item)" :type="qualityStatus(item.qualityStatus || 'ASSEMBLED').type" size="small" disable-transitions>
+                    {{ qualityStatus(item.qualityStatus || 'ASSEMBLED').label }}
+                  </ElTag>
+                  <ElTag v-else type="info" size="small" disable-transitions>
+                    未登记
+                  </ElTag>
+                </div>
+                <span class="pts-cell-sub">
+                  {{ item.productName || '-' }}
+                  <span v-if="item.productModelCode" class="pts-code">{{ item.productModelCode }}</span>
+                </span>
+                <dl class="pts-card-row">
+                  <dt>计划台数</dt>
+                  <dd>{{ item.plannedQuantity ?? '-' }}</dd>
+                </dl>
+                <dl class="pts-card-row">
+                  <dt>登记台数</dt>
+                  <dd>{{ batchRegistered(item) ? (item.registeredQuantity ?? '-') : '未登记' }}</dd>
+                </dl>
+                <div class="pts-card-foot">
+                  <span class="pts-cell-sub">{{ formatDate(item.generatedAt) }}</span>
+                  <div class="flex gap-1">
+                    <ElButton link type="primary" tag="a" :href="batchQrUrl(item)" target="_blank" rel="noopener">
+                      二维码
+                    </ElButton>
+                    <ElButton link type="primary" :loading="genealogyBusy === `batch-${item.id}`" @click="openBatchGenealogy(Number(item.id))">
+                      族谱
+                    </ElButton>
+                  </div>
+                </div>
+              </template>
+            </PtsCardList>
             <ElTable
+              v-else
               id="trace-record-table"
               v-loading="loading"
               :data="batchRows"

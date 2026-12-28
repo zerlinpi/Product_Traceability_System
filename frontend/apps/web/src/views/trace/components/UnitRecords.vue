@@ -16,6 +16,8 @@ import catalogApi from '@/api/modules/catalog'
 import recordsApi, { RECORD_STATUS_BULK_LIMIT } from '@/api/modules/records'
 import { notifyError } from '@/utils/feedback'
 import { formatDate, qualityStatus } from '@/utils/format'
+import { useIsMobile } from '@/composables/responsive'
+import PtsCardList from '@/components/PtsCardList/index.vue'
 import { dateGroupRowClass, dateGroupSpan, generationBatchLabel, groupByDay, groupedRowKey, isGroupRow } from '../helpers'
 import RecordDeleteDialog from './RecordDeleteDialog.vue'
 import RecordEditDialog from './RecordEditDialog.vue'
@@ -60,6 +62,7 @@ const filters = reactive({
   search: '',
 })
 const selectedIds = ref<number[]>([])
+const isMobile = useIsMobile()
 
 const rows = computed(() => groupByDay(records.value, record => record.completedAt))
 const rowKey = groupedRowKey('record')
@@ -188,6 +191,11 @@ function setQualitySelection(checked: boolean) {
   selectedIds.value = checked ? records.value.map(record => Number(record.id)) : []
 }
 
+/** 卡片式多选：整卡点按切换，图标表示选中态（与库存同步页同一手法）。 */
+function toggleCard(item: AnyRecord) {
+  toggleSelection(item.id, !isSelected(item.id))
+}
+
 // ---- actions ----------------------------------------------------------------------
 
 const qualityVisible = ref(false)
@@ -313,7 +321,76 @@ onMounted(() => {
         批量处理
       </ElButton>
     </div>
+    <!-- 9 列、min-width 合计约 1400px、操作列 290px 放 4 个按钮：390px 屏上要横滚 4.5 倍。
+         手机上走卡片，整卡点按切换多选（见 docs/FRONTEND_RESPONSIVE.md）。 -->
+    <PtsCardList
+      v-if="isMobile"
+      :items="records"
+      :loading="loading"
+      clickable
+      :empty-text="loadError || '当前筛选条件下没有逐台录入记录'"
+      empty-icon="i-ri:inbox-line"
+      @select="toggleCard"
+    >
+      <template #card="{ item }">
+        <div class="flex gap-3 items-start">
+          <FaIcon
+            :name="isSelected(item.id) ? 'i-ri:checkbox-circle-fill' : 'i-ri:checkbox-blank-circle-line'"
+            class="pts-pick-icon"
+            :class="{ 'is-on': isSelected(item.id) }"
+          />
+          <div class="min-w-0 flex-1">
+            <span class="pts-card-title pts-code">{{ item.machine?.identificationCode || '-' }}</span>
+            <span class="pts-cell-sub pts-code">{{ item.machine?.sn || '' }}</span>
+          </div>
+          <ElTag :type="qualityStatus(item.status).type" size="small" disable-transitions>
+            {{ qualityStatus(item.status).label }}
+          </ElTag>
+        </div>
+        <p v-if="item.statusReason" class="pts-muted text-sm m-0">
+          {{ item.statusReason }}
+        </p>
+        <dl class="pts-card-row">
+          <dt>记录单号</dt>
+          <dd class="pts-code">
+            {{ item.traceNo || '-' }}
+          </dd>
+        </dl>
+        <dl class="pts-card-row">
+          <dt>生成批次</dt>
+          <dd :class="{ 'pts-code': item.generationBatch }">
+            {{ generationBatchLabel(item) }}
+          </dd>
+        </dl>
+        <dl class="pts-card-row">
+          <dt>部件</dt>
+          <dd>{{ (item.parts || []).length }} 个</dd>
+        </dl>
+        <div class="pts-card-foot">
+          <span class="pts-cell-sub">
+            {{ item.operatorName || '-' }}
+            <template v-if="item.stationName"> · {{ item.stationName }}</template>
+          </span>
+          <span class="pts-cell-sub">{{ formatDate(item.completedAt) }}</span>
+        </div>
+        <div class="flex flex-wrap gap-1 justify-end">
+          <ElButton link type="primary" :loading="!!genealogyBusy && genealogyBusy === machineCode(item)" @click="openRecordGenealogy(item)">
+            族谱
+          </ElButton>
+          <ElButton link type="primary" @click="openRecordQuality(item)">
+            质量处理
+          </ElButton>
+          <ElButton link type="primary" @click="openRecordEdit(item)">
+            修改
+          </ElButton>
+          <ElButton link type="danger" @click="openRecordDelete(item)">
+            删除
+          </ElButton>
+        </div>
+      </template>
+    </PtsCardList>
     <ElTable
+      v-else
       id="trace-unit-record-table"
       v-loading="loading"
       :data="rows"
